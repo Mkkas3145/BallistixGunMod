@@ -1,0 +1,202 @@
+{
+	"_comment": "좌표는 모델 단위(1/16 블록). blockbench/gen_mp5.py 가 만든다. 배치와 오른손의 자리는 HK416 과 같다.",
+	"display": {
+		"firstperson_righthand": {
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"translation": [
+				-4.1,
+				3.25,
+				-2
+			],
+			"scale": [
+				0.7,
+				0.7,
+				0.7
+			]
+		},
+		"firstperson_lefthand": {
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"translation": [
+				-4.1,
+				3.25,
+				-2
+			],
+			"scale": [
+				0.7,
+				0.7,
+				0.7
+			]
+		}
+	},
+	"firstperson_offset": [
+		-0.1,
+		0.0,
+		0.0
+	],
+	"aim": {
+		"sight_point": [
+			8,
+			12.75,
+			17.0
+		],
+		"eye_distance": 0.3,
+		"fov_scale": 0.8
+	},
+	"muzzle": [
+		8,
+		10,
+		-3.0
+	],
+	"ejection_port": {
+		"position": [
+			9.1,
+			10.9,
+			9.8
+		],
+		"direction": [
+			1.0,
+			0.35,
+			0.25
+		]
+	},
+	"selector": {
+		"pivot": [
+			8,
+			8.3,
+			14.4
+		],
+		"auto": 180,
+		"semi": 90
+	},
+	"anim": {
+		"layers": [
+			"body",
+			"bolt",
+			"charging_handle",
+			"magazine",
+			"selector",
+			"casing",
+			"casing",
+			"casing",
+			"casing",
+			"muzzle_flash"
+		],
+		"bolt_travel": 3.0,
+		"muzzle": [
+			8,
+			10,
+			-3.0
+		],
+		"casing_center": [
+			8,
+			10,
+			5.5
+		],
+		"eject_position": [
+			9.0,
+			10.9,
+			9.8
+		]
+	},
+	"hands": {
+		"right": {
+			"arm_pixel_scale": 2.0,
+			"hand_center": [
+				8.3,
+				3.0,
+				16.3
+			],
+			"rotation": [
+				25,
+				10,
+				0
+			],
+			"box": {
+				"from": [
+					4.3,
+					-1.0,
+					12.3
+				],
+				"to": [
+					12.3,
+					7.0,
+					36.3
+				]
+			}
+		},
+		"left": {
+			"arm_pixel_scale": 2.0,
+			"hand_center": [
+				6.5,
+				5.0,
+				3.8
+			],
+			"rotation": [
+				24,
+				-50,
+				0
+			],
+			"box": {
+				"from": [
+					2.5,
+					1.0,
+					-0.2
+				],
+				"to": [
+					10.5,
+					9.0,
+					23.8
+				]
+			}
+		}
+	},
+	"mounts": {
+		"sight": [
+			8,
+			12.3,
+			11.7
+		],
+		"muzzle": [
+			8,
+			10,
+			-1.9
+		],
+		"grip": [
+			8,
+			8.14,
+			4.0
+		],
+		"stock": [
+			8,
+			10,
+			19.3
+		]
+	},
+	"slap": {
+		"travel": 4.4,
+		"axis": [
+			8,
+			11.3
+		],
+		"lift": 38,
+		"hand": [
+			5.3,
+			9.6,
+			0.55
+		]
+	},
+	"reload_offset": [
+		0.0,
+		1.7,
+		1.2
+	],
+	"own_magazine": true
+}

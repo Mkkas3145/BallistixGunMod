@@ -1,0 +1,22 @@
+{
+	"parent": "ballistic:item/hk416_charging_handle",
+	"display": {
+		"gui": {
+			"rotation": [
+				0,
+				90,
+				0
+			],
+			"translation": [
+				-0.097,
+				5.814,
+				0
+			],
+			"scale": [
+				2.9908,
+				2.9908,
+				2.9908
+			]
+		}
+	}
+}

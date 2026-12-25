@@ -1,0 +1,9 @@
+{
+	"_comment": "좌표는 파츠 모델(models/item/ext_magazine_smg.json) 기준, 모델 단위(1/16 블록). blockbench/gen_mp5.py 가 만든다.",
+	"slot": "magazine",
+	"mount": [
+		8.0,
+		12.201,
+		8.394
+	]
+}

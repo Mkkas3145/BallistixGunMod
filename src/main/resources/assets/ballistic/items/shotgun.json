@@ -1,0 +1,94 @@
+{
+	"model": {
+		"type": "minecraft:condition",
+		"property": "minecraft:has_component",
+		"component": "ballistic:showcase",
+		"on_true": {
+			"type": "minecraft:composite",
+			"models": [
+				{
+					"type": "minecraft:model",
+					"model": "ballistic:item/shotgun_side"
+				},
+				{
+					"type": "minecraft:model",
+					"model": "ballistic:item/shotgun_side_pump"
+				},
+				{
+					"type": "minecraft:model",
+					"model": "ballistic:item/shotgun_side_iron_sights"
+				}
+			]
+		},
+		"on_false": {
+			"type": "minecraft:select",
+			"property": "minecraft:display_context",
+			"cases": [
+				{
+					"when": [
+						"firstperson_righthand",
+						"firstperson_lefthand"
+					],
+					"model": {
+						"type": "minecraft:composite",
+						"models": [
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/shotgun"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/shotgun_pump"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/shotgun_shell"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/shotgun_casing"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/shotgun_casing"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/shotgun_casing"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/shotgun_casing"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/hk416_muzzle_flash"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/shotgun_iron_sights"
+							}
+						]
+					}
+				}
+			],
+			"fallback": {
+				"type": "minecraft:composite",
+				"models": [
+					{
+						"type": "minecraft:model",
+						"model": "ballistic:item/shotgun"
+					},
+					{
+						"type": "minecraft:model",
+						"model": "ballistic:item/shotgun_pump"
+					},
+					{
+						"type": "minecraft:model",
+						"model": "ballistic:item/shotgun_iron_sights"
+					}
+				]
+			}
+		}
+	}
+}

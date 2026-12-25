@@ -1,0 +1,72 @@
+package com.ballistic.client;
+
+import com.ballistic.client.impact.BlockImpactEffects;
+import com.ballistic.client.impact.BloodEffects;
+import com.ballistic.gun.BloodPayload;
+import com.ballistic.client.render.BloodMist;
+import com.ballistic.client.render.MuzzleLight;
+import com.ballistic.gun.TracerPayload;
+import net.fabricmc.api.ClientModInitializer;
+import net.minecraft.client.Minecraft;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+
+public class BallisticClient implements ClientModInitializer {
+	@Override
+	public void onInitializeClient() {
+		ClientTickEvents.END_CLIENT_TICK.register(AimState::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(SprintState::tick);
+		// 파츠 화면
+		net.minecraft.client.gui.screens.MenuScreens.register(
+				(net.minecraft.core.WritableRegistry<net.minecraft.client.gui.screens.MenuScreens.ScreenConstructor<?, ?>>)
+						net.minecraft.client.core.registries.BuiltInClientRegistries.MENU_SCREEN,
+				com.ballistic.gun.GunPartsMenu.TYPE, com.ballistic.client.gui.GunPartsScreen::new);
+		com.ballistic.item.GunItem.openParts = slot -> {
+			if (ClientPlayNetworking.canSend(com.ballistic.gun.OpenPartsPayload.TYPE)) {
+				ClientPlayNetworking.send(new com.ballistic.gun.OpenPartsPayload(slot));
+			}
+		};
+		AmmoState.init();
+		InspectState.init();
+		FireModeState.init();
+		BloodMist.init();
+		MuzzleLight.init();
+		com.ballistic.client.render.ScopeLens.init();
+		ClientTickEvents.END_CLIENT_TICK.register(com.ballistic.client.render.SwapAnim::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(BloodMist::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(AmmoState::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(InspectState::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(FireModeState::tick);
+		ClientPlayNetworking.registerGlobalReceiver(TracerPayload.TYPE,
+				(payload, context) -> {
+					// 남이 쏜 탄: 내 화면에서도 같은 탄도로 날린다 (예광탄, 탄착 효과, 스치는 소리는 BulletFlight 가 낸다)
+					com.ballistic.client.render.BulletFlight.spawn(context.client(), payload.shooterId(), -1, payload.from(),
+							payload.velocity(), payload.drag());
+					if (payload.extra()) {
+						return;         // 산탄총의 둘째 알부터: 총성·자세·불빛은 첫 알이 이미 냈다
+					}
+					com.ballistic.client.render.ThirdPersonPose.onShot(payload.shooterId());
+					DistantGunshot.play(context.client(), payload.from(), payload.gun(), payload.suppressed());
+					if (context.client().level != null) {
+						// 내 사격의 불빛은 쏘는 순간 이미 켰다
+						// 소음기를 단 총은 불빛이 없다 (쏜 사람이 든 총에 적혀 있다)
+						boolean suppressed = context.client().level.getEntity(payload.shooterId()) instanceof net.minecraft.world.entity.LivingEntity shooter
+								&& com.ballistic.item.GunItem.suppressed(shooter.getMainHandItem());
+						if (!suppressed && (context.client().player == null || context.client().player.getId() != payload.shooterId())) {
+							MuzzleLight.shot(context.client().level, payload.from(), payload.velocity());
+						}
+					}
+				});
+		ClientPlayNetworking.registerGlobalReceiver(com.ballistic.gun.PosePayload.TYPE,
+				(payload, context) -> com.ballistic.client.render.ThirdPersonPose.onPose(payload));
+		ClientPlayNetworking.registerGlobalReceiver(BloodPayload.TYPE, (payload, context) -> {
+			if (context.client().level != null) {
+				BloodEffects.bulletHit(context.client().level, payload.hit(), payload.outward(), payload.seed());
+			}
+		});
+		// 사격은 프레임마다 실제 시간으로 처리한다 (예광탄 그리기보다 먼저 등록)
+		LevelRenderEvents.COLLECT_SUBMITS.register(context -> FireControl.frame(Minecraft.getInstance()));
+		LevelRenderEvents.COLLECT_SUBMITS.register(com.ballistic.client.render.BulletFlight::submit);
+	}
+}

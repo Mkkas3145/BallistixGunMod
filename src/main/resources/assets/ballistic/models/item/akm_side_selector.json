@@ -1,0 +1,22 @@
+{
+	"parent": "ballistic:item/akm_selector",
+	"display": {
+		"gui": {
+			"rotation": [
+				0,
+				90,
+				0
+			],
+			"translation": [
+				0.929,
+				7.587,
+				0
+			],
+			"scale": [
+				2.9484,
+				2.9484,
+				2.9484
+			]
+		}
+	}
+}

@@ -1,0 +1,185 @@
+{
+	"_comment": "좌표는 모델 단위(1/16 블록). blockbench/gen_aug.py 가 만든다. 배치와 오른손의 자리는 HK416 과 같다.",
+	"display": {
+		"firstperson_righthand": {
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"translation": [
+				-4.1,
+				2.83,
+				0.31
+			],
+			"scale": [
+				0.7,
+				0.7,
+				0.7
+			]
+		},
+		"firstperson_lefthand": {
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"translation": [
+				-4.1,
+				2.83,
+				0.31
+			],
+			"scale": [
+				0.7,
+				0.7,
+				0.7
+			]
+		}
+	},
+	"firstperson_offset": [
+		-0.1,
+		0.0,
+		0.0
+	],
+	"aim": {
+		"sight_point": [
+			8,
+			12.8,
+			10.3
+		],
+		"eye_distance": 0.34,
+		"fov_scale": 0.8
+	},
+	"muzzle": [
+		8,
+		10,
+		-9.0
+	],
+	"ejection_port": {
+		"position": [
+			9.3,
+			9.9,
+			19.4
+		],
+		"direction": [
+			1.0,
+			0.35,
+			0.25
+		]
+	},
+	"anim": {
+		"layers": [
+			"body",
+			"bolt",
+			"charging_handle",
+			"magazine",
+			"casing",
+			"casing",
+			"casing",
+			"casing",
+			"muzzle_flash"
+		],
+		"bolt_travel": 2.6,
+		"muzzle": [
+			8,
+			10,
+			-9.0
+		],
+		"casing_center": [
+			8,
+			10,
+			5.5
+		],
+		"eject_position": [
+			9.2,
+			9.9,
+			19.4
+		]
+	},
+	"hands": {
+		"right": {
+			"arm_pixel_scale": 2.0,
+			"hand_center": [
+				8.3,
+				3.6,
+				13.0
+			],
+			"rotation": [
+				25,
+				10,
+				0
+			],
+			"box": {
+				"from": [
+					4.3,
+					-0.4,
+					9.0
+				],
+				"to": [
+					12.3,
+					7.6,
+					33.0
+				]
+			}
+		},
+		"left": {
+			"arm_pixel_scale": 2.0,
+			"hand_center": [
+				6.5,
+				4.7,
+				4.6
+			],
+			"rotation": [
+				24,
+				-50,
+				0
+			],
+			"box": {
+				"from": [
+					2.5,
+					0.7,
+					0.6
+				],
+				"to": [
+					10.5,
+					8.7,
+					24.6
+				]
+			}
+		}
+	},
+	"mounts": {
+		"sight": [
+			8,
+			11.8,
+			8.0
+		],
+		"muzzle": [
+			8,
+			10,
+			-7.4
+		],
+		"grip": [
+			8,
+			7.55,
+			2.0
+		]
+	},
+	"reload_offset": [
+		0,
+		0.3,
+		10.7
+	],
+	"reload_push": 0.0,
+	"reload_turn": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"reload_shift": [
+		0.0,
+		0.0,
+		0.0
+	],
+	"own_magazine": true
+}

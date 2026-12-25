@@ -1,0 +1,22 @@
+{
+	"parent": "ballistic:item/svd_ext_magazine",
+	"display": {
+		"gui": {
+			"rotation": [
+				0,
+				90,
+				0
+			],
+			"translation": [
+				3.711,
+				0.714,
+				0
+			],
+			"scale": [
+				2.9107,
+				2.9107,
+				2.9107
+			]
+		}
+	}
+}

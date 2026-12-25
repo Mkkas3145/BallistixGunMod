@@ -1,0 +1,285 @@
+{
+	"model": {
+		"type": "minecraft:condition",
+		"property": "minecraft:has_component",
+		"component": "ballistic:showcase",
+		"on_true": {
+			"type": "minecraft:composite",
+			"models": [
+				{
+					"type": "minecraft:model",
+					"model": "ballistic:item/mp5_side"
+				},
+				{
+					"type": "minecraft:model",
+					"model": "ballistic:item/mp5_side_bolt"
+				},
+				{
+					"type": "minecraft:model",
+					"model": "ballistic:item/mp5_side_charging_handle"
+				},
+				{
+					"type": "minecraft:condition",
+					"property": "minecraft:has_component",
+					"component": "ballistic:magazine",
+					"on_true": {
+						"type": "minecraft:model",
+						"model": "ballistic:item/mp5_side_ext_magazine"
+					},
+					"on_false": {
+						"type": "minecraft:model",
+						"model": "ballistic:item/mp5_side_magazine"
+					}
+				},
+				{
+					"type": "minecraft:model",
+					"model": "ballistic:item/mp5_side_selector"
+				},
+				{
+					"type": "minecraft:condition",
+					"property": "minecraft:has_component",
+					"component": "ballistic:sight",
+					"on_true": {
+						"type": "minecraft:empty"
+					},
+					"on_false": {
+						"type": "minecraft:model",
+						"model": "ballistic:item/mp5_side_iron_sights"
+					}
+				},
+				{
+					"type": "minecraft:condition",
+					"property": "minecraft:has_component",
+					"component": "ballistic:sight",
+					"on_true": {
+						"type": "minecraft:model",
+						"model": "ballistic:item/mp5_side_rail"
+					},
+					"on_false": {
+						"type": "minecraft:empty"
+					}
+				},
+				{
+					"type": "minecraft:condition",
+					"property": "minecraft:has_component",
+					"component": "ballistic:stock",
+					"on_true": {
+						"type": "minecraft:empty"
+					},
+					"on_false": {
+						"type": "minecraft:model",
+						"model": "ballistic:item/mp5_side_stock"
+					}
+				},
+				{
+					"type": "minecraft:condition",
+					"property": "minecraft:has_component",
+					"component": "ballistic:stock",
+					"on_true": {
+						"type": "minecraft:model",
+						"model": "ballistic:item/mp5_side_stock_adapter"
+					},
+					"on_false": {
+						"type": "minecraft:empty"
+					}
+				}
+			]
+		},
+		"on_false": {
+			"type": "minecraft:select",
+			"property": "minecraft:display_context",
+			"cases": [
+				{
+					"when": [
+						"firstperson_righthand",
+						"firstperson_lefthand"
+					],
+					"model": {
+						"type": "minecraft:composite",
+						"models": [
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/mp5"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/mp5_bolt"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/mp5_charging_handle"
+							},
+							{
+								"type": "minecraft:condition",
+								"property": "minecraft:has_component",
+								"component": "ballistic:magazine",
+								"on_true": {
+									"type": "minecraft:model",
+									"model": "ballistic:item/mp5_ext_magazine"
+								},
+								"on_false": {
+									"type": "minecraft:model",
+									"model": "ballistic:item/mp5_magazine"
+								}
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/mp5_selector"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/hk416_casing"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/hk416_casing"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/hk416_casing"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/hk416_casing"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/hk416_muzzle_flash"
+							},
+							{
+								"type": "minecraft:condition",
+								"property": "minecraft:has_component",
+								"component": "ballistic:sight",
+								"on_true": {
+									"type": "minecraft:empty"
+								},
+								"on_false": {
+									"type": "minecraft:model",
+									"model": "ballistic:item/mp5_iron_sights"
+								}
+							},
+							{
+								"type": "minecraft:condition",
+								"property": "minecraft:has_component",
+								"component": "ballistic:sight",
+								"on_true": {
+									"type": "minecraft:model",
+									"model": "ballistic:item/mp5_rail"
+								},
+								"on_false": {
+									"type": "minecraft:empty"
+								}
+							},
+							{
+								"type": "minecraft:condition",
+								"property": "minecraft:has_component",
+								"component": "ballistic:stock",
+								"on_true": {
+									"type": "minecraft:empty"
+								},
+								"on_false": {
+									"type": "minecraft:model",
+									"model": "ballistic:item/mp5_stock"
+								}
+							},
+							{
+								"type": "minecraft:condition",
+								"property": "minecraft:has_component",
+								"component": "ballistic:stock",
+								"on_true": {
+									"type": "minecraft:model",
+									"model": "ballistic:item/mp5_stock_adapter"
+								},
+								"on_false": {
+									"type": "minecraft:empty"
+								}
+							}
+						]
+					}
+				}
+			],
+			"fallback": {
+				"type": "minecraft:composite",
+				"models": [
+					{
+						"type": "minecraft:model",
+						"model": "ballistic:item/mp5"
+					},
+					{
+						"type": "minecraft:model",
+						"model": "ballistic:item/mp5_bolt"
+					},
+					{
+						"type": "minecraft:model",
+						"model": "ballistic:item/mp5_charging_handle"
+					},
+					{
+						"type": "minecraft:condition",
+						"property": "minecraft:has_component",
+						"component": "ballistic:magazine",
+						"on_true": {
+							"type": "minecraft:model",
+							"model": "ballistic:item/mp5_ext_magazine"
+						},
+						"on_false": {
+							"type": "minecraft:model",
+							"model": "ballistic:item/mp5_magazine"
+						}
+					},
+					{
+						"type": "minecraft:model",
+						"model": "ballistic:item/mp5_selector"
+					},
+					{
+						"type": "minecraft:condition",
+						"property": "minecraft:has_component",
+						"component": "ballistic:sight",
+						"on_true": {
+							"type": "minecraft:empty"
+						},
+						"on_false": {
+							"type": "minecraft:model",
+							"model": "ballistic:item/mp5_iron_sights"
+						}
+					},
+					{
+						"type": "minecraft:condition",
+						"property": "minecraft:has_component",
+						"component": "ballistic:sight",
+						"on_true": {
+							"type": "minecraft:model",
+							"model": "ballistic:item/mp5_rail"
+						},
+						"on_false": {
+							"type": "minecraft:empty"
+						}
+					},
+					{
+						"type": "minecraft:condition",
+						"property": "minecraft:has_component",
+						"component": "ballistic:stock",
+						"on_true": {
+							"type": "minecraft:empty"
+						},
+						"on_false": {
+							"type": "minecraft:model",
+							"model": "ballistic:item/mp5_stock"
+						}
+					},
+					{
+						"type": "minecraft:condition",
+						"property": "minecraft:has_component",
+						"component": "ballistic:stock",
+						"on_true": {
+							"type": "minecraft:model",
+							"model": "ballistic:item/mp5_stock_adapter"
+						},
+						"on_false": {
+							"type": "minecraft:empty"
+						}
+					}
+				]
+			}
+		}
+	}
+}

@@ -1,0 +1,219 @@
+{
+	"_comment": "좌표는 모델 단위(1/16 블록). blockbench/gen_kar98k.py 가 만든다.",
+	"display": {
+		"firstperson_righthand": {
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"translation": [
+				-4.1,
+				3.25,
+				-2
+			],
+			"scale": [
+				0.7,
+				0.7,
+				0.7
+			]
+		},
+		"firstperson_lefthand": {
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"translation": [
+				-4.1,
+				3.25,
+				-2
+			],
+			"scale": [
+				0.7,
+				0.7,
+				0.7
+			]
+		}
+	},
+	"firstperson_offset": [
+		-0.1,
+		0.0,
+		0.0
+	],
+	"aim": {
+		"sight_point": [
+			8,
+			11.28,
+			3.4
+		],
+		"eye_distance": 0.76,
+		"fov_scale": 0.8
+	},
+	"muzzle": [
+		8,
+		10,
+		-15.95
+	],
+	"ejection_port": {
+		"position": [
+			8.5,
+			10.4,
+			8.3
+		],
+		"direction": [
+			1.0,
+			0.8,
+			0.2
+		]
+	},
+	"anim": {
+		"layers": [
+			"body",
+			"pump",
+			"shell",
+			"single",
+			"casing",
+			"casing",
+			"casing",
+			"casing",
+			"muzzle_flash"
+		],
+		"bolt_travel": 0.0,
+		"muzzle": [
+			8,
+			10,
+			-15.95
+		],
+		"casing_center": [
+			8,
+			10,
+			5.5
+		],
+		"eject_position": [
+			8.45,
+			10.4,
+			8.3
+		],
+		"casing_delay_ms": 469.0
+	},
+	"hands": {
+		"right": {
+			"arm_pixel_scale": 2.0,
+			"hand_center": [
+				8.3,
+				3.7,
+				16.7
+			],
+			"rotation": [
+				40,
+				10,
+				0
+			],
+			"box": {
+				"from": [
+					4.3,
+					-0.3,
+					12.7
+				],
+				"to": [
+					12.3,
+					7.7,
+					36.7
+				]
+			}
+		},
+		"left": {
+			"arm_pixel_scale": 2.0,
+			"hand_center": [
+				6.5,
+				5.0,
+				-2.0
+			],
+			"rotation": [
+				24,
+				-50,
+				0
+			],
+			"box": {
+				"from": [
+					2.5,
+					1.0,
+					-6.0
+				],
+				"to": [
+					10.5,
+					9.0,
+					18.0
+				]
+			}
+		}
+	},
+	"mounts": {
+		"sight": [
+			8,
+			11.16,
+			3.0
+		],
+		"muzzle": [
+			8,
+			10,
+			-15.4
+		]
+	},
+	"pump": {
+		"travel": 4.3,
+		"delay_ms": 300.0,
+		"back_ms": 110.0,
+		"hold_ms": 40.0,
+		"return_ms": 110.0,
+		"bolt": true,
+		"turn": 80.0,
+		"lift": 0.3,
+		"axis": [
+			8,
+			10,
+			-14
+		],
+		"handle": [
+			9.41,
+			9.25,
+			12.2
+		],
+		"hand": [
+			2.4,
+			-4.7,
+			-2.3
+		],
+		"hand_turn": [
+			48,
+			38,
+			0
+		],
+		"lift_ms": 70.0,
+		"lower_ms": 60.0,
+		"port": [
+			5.4,
+			7.96,
+			11.2
+		],
+		"shell": [
+			8,
+			11.16,
+			8.6
+		],
+		"eject": [
+			5.4,
+			7.96,
+			11.2
+		],
+		"eject_shell": [
+			8,
+			11.16,
+			8.6
+		]
+	},
+	"kick": 2.1,
+	"muzzle_flip": 0.95,
+	"flip_slow": 80.0
+}

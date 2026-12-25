@@ -1,0 +1,21 @@
+{
+	"_comment": "좌표는 파츠 모델(models/item/angled_grip.json) 기준, 모델 단위(1/16 블록).",
+	"slot": "grip",
+	"mount": [
+		7.894,
+		9.3453,
+		8.3045
+	],
+	"left_hand": {
+		"hand_center": [
+			6.394,
+			4.5953,
+			9.1045
+		],
+		"rotation": [
+			24,
+			-50,
+			0
+		]
+	}
+}

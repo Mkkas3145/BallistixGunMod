@@ -1,0 +1,297 @@
+{
+	"model": {
+		"type": "minecraft:condition",
+		"property": "minecraft:has_component",
+		"component": "ballistic:showcase",
+		"on_true": {
+			"type": "minecraft:composite",
+			"models": [
+				{
+					"type": "minecraft:model",
+					"model": "ballistic:item/sks_side"
+				},
+				{
+					"type": "minecraft:model",
+					"model": "ballistic:item/sks_side_bolt"
+				},
+				{
+					"type": "minecraft:condition",
+					"property": "minecraft:has_component",
+					"component": "ballistic:magazine",
+					"on_true": {
+						"type": "minecraft:model",
+						"model": "ballistic:item/sks_side_ext_magazine"
+					},
+					"on_false": {
+						"type": "minecraft:model",
+						"model": "ballistic:item/sks_side_magazine"
+					}
+				},
+				{
+					"type": "minecraft:condition",
+					"property": "minecraft:has_component",
+					"component": "ballistic:sight",
+					"on_true": {
+						"type": "minecraft:empty"
+					},
+					"on_false": {
+						"type": "minecraft:model",
+						"model": "ballistic:item/sks_side_iron_sights"
+					}
+				},
+				{
+					"type": "minecraft:condition",
+					"property": "minecraft:has_component",
+					"component": "ballistic:sight",
+					"on_true": {
+						"type": "minecraft:model",
+						"model": "ballistic:item/sks_side_rail"
+					},
+					"on_false": {
+						"type": "minecraft:empty"
+					}
+				},
+				{
+					"type": "minecraft:condition",
+					"property": "minecraft:has_component",
+					"component": "ballistic:stock",
+					"on_true": {
+						"type": "minecraft:empty"
+					},
+					"on_false": {
+						"type": "minecraft:model",
+						"model": "ballistic:item/sks_side_stock"
+					}
+				},
+				{
+					"type": "minecraft:condition",
+					"property": "minecraft:has_component",
+					"component": "ballistic:stock",
+					"on_true": {
+						"type": "minecraft:model",
+						"model": "ballistic:item/sks_side_stock_adapter"
+					},
+					"on_false": {
+						"type": "minecraft:empty"
+					}
+				},
+				{
+					"type": "minecraft:condition",
+					"property": "minecraft:has_component",
+					"component": "ballistic:grip",
+					"on_true": {
+						"type": "minecraft:model",
+						"model": "ballistic:item/sks_side_grip_rail"
+					},
+					"on_false": {
+						"type": "minecraft:empty"
+					}
+				}
+			]
+		},
+		"on_false": {
+			"type": "minecraft:select",
+			"property": "minecraft:display_context",
+			"cases": [
+				{
+					"when": [
+						"firstperson_righthand",
+						"firstperson_lefthand"
+					],
+					"model": {
+						"type": "minecraft:composite",
+						"models": [
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/sks"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/sks_bolt"
+							},
+							{
+								"type": "minecraft:condition",
+								"property": "minecraft:has_component",
+								"component": "ballistic:magazine",
+								"on_true": {
+									"type": "minecraft:model",
+									"model": "ballistic:item/sks_ext_magazine"
+								},
+								"on_false": {
+									"type": "minecraft:model",
+									"model": "ballistic:item/sks_magazine"
+								}
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/hk416_casing"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/hk416_casing"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/hk416_casing"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/hk416_casing"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/hk416_muzzle_flash"
+							},
+							{
+								"type": "minecraft:condition",
+								"property": "minecraft:has_component",
+								"component": "ballistic:sight",
+								"on_true": {
+									"type": "minecraft:empty"
+								},
+								"on_false": {
+									"type": "minecraft:model",
+									"model": "ballistic:item/sks_iron_sights"
+								}
+							},
+							{
+								"type": "minecraft:condition",
+								"property": "minecraft:has_component",
+								"component": "ballistic:sight",
+								"on_true": {
+									"type": "minecraft:model",
+									"model": "ballistic:item/sks_rail"
+								},
+								"on_false": {
+									"type": "minecraft:empty"
+								}
+							},
+							{
+								"type": "minecraft:condition",
+								"property": "minecraft:has_component",
+								"component": "ballistic:stock",
+								"on_true": {
+									"type": "minecraft:empty"
+								},
+								"on_false": {
+									"type": "minecraft:model",
+									"model": "ballistic:item/sks_stock"
+								}
+							},
+							{
+								"type": "minecraft:condition",
+								"property": "minecraft:has_component",
+								"component": "ballistic:stock",
+								"on_true": {
+									"type": "minecraft:model",
+									"model": "ballistic:item/sks_stock_adapter"
+								},
+								"on_false": {
+									"type": "minecraft:empty"
+								}
+							},
+							{
+								"type": "minecraft:condition",
+								"property": "minecraft:has_component",
+								"component": "ballistic:grip",
+								"on_true": {
+									"type": "minecraft:model",
+									"model": "ballistic:item/sks_grip_rail"
+								},
+								"on_false": {
+									"type": "minecraft:empty"
+								}
+							}
+						]
+					}
+				}
+			],
+			"fallback": {
+				"type": "minecraft:composite",
+				"models": [
+					{
+						"type": "minecraft:model",
+						"model": "ballistic:item/sks"
+					},
+					{
+						"type": "minecraft:model",
+						"model": "ballistic:item/sks_bolt"
+					},
+					{
+						"type": "minecraft:condition",
+						"property": "minecraft:has_component",
+						"component": "ballistic:magazine",
+						"on_true": {
+							"type": "minecraft:model",
+							"model": "ballistic:item/sks_ext_magazine"
+						},
+						"on_false": {
+							"type": "minecraft:model",
+							"model": "ballistic:item/sks_magazine"
+						}
+					},
+					{
+						"type": "minecraft:condition",
+						"property": "minecraft:has_component",
+						"component": "ballistic:sight",
+						"on_true": {
+							"type": "minecraft:empty"
+						},
+						"on_false": {
+							"type": "minecraft:model",
+							"model": "ballistic:item/sks_iron_sights"
+						}
+					},
+					{
+						"type": "minecraft:condition",
+						"property": "minecraft:has_component",
+						"component": "ballistic:sight",
+						"on_true": {
+							"type": "minecraft:model",
+							"model": "ballistic:item/sks_rail"
+						},
+						"on_false": {
+							"type": "minecraft:empty"
+						}
+					},
+					{
+						"type": "minecraft:condition",
+						"property": "minecraft:has_component",
+						"component": "ballistic:stock",
+						"on_true": {
+							"type": "minecraft:empty"
+						},
+						"on_false": {
+							"type": "minecraft:model",
+							"model": "ballistic:item/sks_stock"
+						}
+					},
+					{
+						"type": "minecraft:condition",
+						"property": "minecraft:has_component",
+						"component": "ballistic:stock",
+						"on_true": {
+							"type": "minecraft:model",
+							"model": "ballistic:item/sks_stock_adapter"
+						},
+						"on_false": {
+							"type": "minecraft:empty"
+						}
+					},
+					{
+						"type": "minecraft:condition",
+						"property": "minecraft:has_component",
+						"component": "ballistic:grip",
+						"on_true": {
+							"type": "minecraft:model",
+							"model": "ballistic:item/sks_grip_rail"
+						},
+						"on_false": {
+							"type": "minecraft:empty"
+						}
+					}
+				]
+			}
+		}
+	}
+}

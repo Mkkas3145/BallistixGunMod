@@ -1,0 +1,21 @@
+{
+	"_comment": "좌표는 파츠 모델(models/item/vertical_grip.json) 기준, 모델 단위(1/16 블록).",
+	"slot": "grip",
+	"mount": [
+		7.884,
+		10.47,
+		8.0
+	],
+	"left_hand": {
+		"hand_center": [
+			5.584,
+			6.22,
+			8.5
+		],
+		"rotation": [
+			32,
+			-46,
+			0
+		]
+	}
+}

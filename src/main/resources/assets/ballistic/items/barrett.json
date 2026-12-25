@@ -1,0 +1,162 @@
+{
+	"model": {
+		"type": "minecraft:condition",
+		"property": "minecraft:has_component",
+		"component": "ballistic:showcase",
+		"on_true": {
+			"type": "minecraft:composite",
+			"models": [
+				{
+					"type": "minecraft:model",
+					"model": "ballistic:item/barrett_side"
+				},
+				{
+					"type": "minecraft:model",
+					"model": "ballistic:item/barrett_side_bolt"
+				},
+				{
+					"type": "minecraft:model",
+					"model": "ballistic:item/barrett_side_magazine"
+				},
+				{
+					"type": "minecraft:condition",
+					"property": "minecraft:has_component",
+					"component": "ballistic:sight",
+					"on_true": {
+						"type": "minecraft:empty"
+					},
+					"on_false": {
+						"type": "minecraft:model",
+						"model": "ballistic:item/barrett_side_iron_sights"
+					}
+				},
+				{
+					"type": "minecraft:condition",
+					"property": "minecraft:has_component",
+					"component": "ballistic:muzzle",
+					"on_true": {
+						"type": "minecraft:empty"
+					},
+					"on_false": {
+						"type": "minecraft:model",
+						"model": "ballistic:item/barrett_side_brake"
+					}
+				}
+			]
+		},
+		"on_false": {
+			"type": "minecraft:select",
+			"property": "minecraft:display_context",
+			"cases": [
+				{
+					"when": [
+						"firstperson_righthand",
+						"firstperson_lefthand"
+					],
+					"model": {
+						"type": "minecraft:composite",
+						"models": [
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/barrett"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/barrett_bolt"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/barrett_magazine"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/hk416_casing"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/hk416_casing"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/hk416_casing"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/hk416_casing"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/hk416_muzzle_flash"
+							},
+							{
+								"type": "minecraft:condition",
+								"property": "minecraft:has_component",
+								"component": "ballistic:sight",
+								"on_true": {
+									"type": "minecraft:empty"
+								},
+								"on_false": {
+									"type": "minecraft:model",
+									"model": "ballistic:item/barrett_iron_sights"
+								}
+							},
+							{
+								"type": "minecraft:condition",
+								"property": "minecraft:has_component",
+								"component": "ballistic:muzzle",
+								"on_true": {
+									"type": "minecraft:empty"
+								},
+								"on_false": {
+									"type": "minecraft:model",
+									"model": "ballistic:item/barrett_brake"
+								}
+							}
+						]
+					}
+				}
+			],
+			"fallback": {
+				"type": "minecraft:composite",
+				"models": [
+					{
+						"type": "minecraft:model",
+						"model": "ballistic:item/barrett"
+					},
+					{
+						"type": "minecraft:model",
+						"model": "ballistic:item/barrett_bolt"
+					},
+					{
+						"type": "minecraft:model",
+						"model": "ballistic:item/barrett_magazine"
+					},
+					{
+						"type": "minecraft:condition",
+						"property": "minecraft:has_component",
+						"component": "ballistic:sight",
+						"on_true": {
+							"type": "minecraft:empty"
+						},
+						"on_false": {
+							"type": "minecraft:model",
+							"model": "ballistic:item/barrett_iron_sights"
+						}
+					},
+					{
+						"type": "minecraft:condition",
+						"property": "minecraft:has_component",
+						"component": "ballistic:muzzle",
+						"on_true": {
+							"type": "minecraft:empty"
+						},
+						"on_false": {
+							"type": "minecraft:model",
+							"model": "ballistic:item/barrett_brake"
+						}
+					}
+				]
+			}
+		}
+	}
+}

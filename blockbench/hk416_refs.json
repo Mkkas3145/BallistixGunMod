@@ -1,0 +1,242 @@
+{
+	"_comment": "좌표는 모델 단위(1/16 블록), 블록벤치 좌표계. 총구는 -Z, 오른쪽은 +X.",
+	"display": {
+		"firstperson_righthand": {
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"translation": [
+				-4.1,
+				3.25,
+				-2
+			],
+			"scale": [
+				0.7,
+				0.7,
+				0.7
+			]
+		},
+		"firstperson_lefthand": {
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"translation": [
+				-4.1,
+				3.25,
+				-2
+			],
+			"scale": [
+				0.7,
+				0.7,
+				0.7
+			]
+		}
+	},
+	"firstperson_offset": [
+		-0.1,
+		0.0,
+		0.0
+	],
+	"aim": {
+		"sight_point": [
+			8,
+			13.6,
+			13.55
+		],
+		"eye_distance": 0.3,
+		"fov_scale": 0.8
+	},
+	"muzzle": [
+		8,
+		10,
+		-14
+	],
+	"ejection_port": {
+		"position": [
+			9.15,
+			10.1,
+			10.2
+		],
+		"direction": [
+			1.0,
+			0.35,
+			0.25
+		]
+	},
+	"anim": {
+		"layers": [
+			"body",
+			"bolt",
+			"dust_cover",
+			"charging_handle",
+			"magazine",
+			"trigger",
+			"selector",
+			"casing",
+			"casing",
+			"casing",
+			"casing",
+			"muzzle_flash"
+		],
+		"bolt_travel": 5.2,
+		"muzzle": [
+			8,
+			10,
+			-14
+		],
+		"casing_center": [
+			8,
+			10,
+			5.5
+		],
+		"eject_position": [
+			8.7,
+			10.1,
+			10.2
+		]
+	},
+	"parts": {
+		"bolt": {
+			"model": "ballistic:item/hk416_bolt",
+			"pivot": [
+				8,
+				10,
+				7.4
+			],
+			"slide_axis": [
+				0,
+				0,
+				1
+			],
+			"travel": 5.2
+		},
+		"charging_handle": {
+			"model": "ballistic:item/hk416_charging_handle",
+			"pivot": [
+				8,
+				11.25,
+				16.3
+			],
+			"slide_axis": [
+				0,
+				0,
+				1
+			],
+			"travel": 4.0
+		},
+		"dust_cover": {
+			"model": "ballistic:item/hk416_dust_cover",
+			"pivot": [
+				9.2,
+				9.55,
+				10.2
+			],
+			"hinge_axis": [
+				0,
+				0,
+				1
+			],
+			"open_angle": 0,
+			"closed_angle": 180
+		},
+		"magazine": {
+			"model": "ballistic:item/hk416_magazine",
+			"pivot": [
+				8,
+				5.6,
+				7.9
+			]
+		},
+		"trigger": {
+			"model": "ballistic:item/hk416_trigger",
+			"pivot": [
+				8,
+				7.0,
+				12.6
+			],
+			"hinge_axis": [
+				1,
+				0,
+				0
+			],
+			"pull_angle": -12
+		},
+		"selector": {
+			"model": "ballistic:item/hk416_selector",
+			"pivot": [
+				8,
+				10,
+				-14
+			],
+			"hinge_axis": [
+				1,
+				0,
+				0
+			]
+		},
+		"casing": {
+			"model": "ballistic:item/hk416_casing",
+			"pivot": [
+				8,
+				10,
+				6.8
+			]
+		}
+	},
+	"hands": {
+		"right": {
+			"arm_pixel_scale": 2.0,
+			"hand_center": [
+				8.3,
+				3.0,
+				16.3
+			],
+			"rotation": [
+				25,
+				10,
+				0
+			],
+			"box": {
+				"from": [
+					4.3,
+					-1.0,
+					12.3
+				],
+				"to": [
+					12.3,
+					7.0,
+					36.3
+				]
+			}
+		},
+		"left": {
+			"arm_pixel_scale": 2.0,
+			"hand_center": [
+				6.5,
+				5.0,
+				-2.5
+			],
+			"rotation": [
+				24,
+				-50,
+				0
+			],
+			"box": {
+				"from": [
+					2.5,
+					1.0,
+					-6.5
+				],
+				"to": [
+					10.5,
+					9.0,
+					17.5
+				]
+			}
+		}
+	}
+}

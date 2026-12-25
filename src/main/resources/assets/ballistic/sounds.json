@@ -1,0 +1,554 @@
+{
+	"gun.hk416.fire": {
+		"sounds": [
+			"ballistic:gun/hk416_fire"
+		]
+	},
+	"gun.hk416.fire_local": {
+		"sounds": [
+			"ballistic:gun/hk416_fire_stereo"
+		]
+	},
+	"gun.hk416.mag_out": {
+		"sounds": [
+			"ballistic:gun/hk416_mag_out"
+		]
+	},
+	"gun.hk416.mag_in": {
+		"sounds": [
+			"ballistic:gun/hk416_mag_in"
+		]
+	},
+	"gun.hk416.mag_tap": {
+		"sounds": [
+			"ballistic:gun/hk416_mag_tap"
+		]
+	},
+	"gun.hk416.bolt_release": {
+		"sounds": [
+			"ballistic:gun/hk416_bolt_release"
+		]
+	},
+	"gun.hk416.mag_out_local": {
+		"sounds": [
+			"ballistic:gun/hk416_mag_out_stereo"
+		]
+	},
+	"gun.hk416.mag_in_local": {
+		"sounds": [
+			"ballistic:gun/hk416_mag_in_stereo"
+		]
+	},
+	"gun.hk416.mag_tap_local": {
+		"sounds": [
+			"ballistic:gun/hk416_mag_tap_stereo"
+		]
+	},
+	"gun.hk416.bolt_release_local": {
+		"sounds": [
+			"ballistic:gun/hk416_bolt_release_stereo"
+		]
+	},
+	"gun.hk416.fire_suppressed": {
+		"sounds": [
+			"ballistic:gun/hk416_fire_suppressed"
+		]
+	},
+	"gun.hk416.fire_suppressed_local": {
+		"sounds": [
+			"ballistic:gun/hk416_fire_suppressed_stereo"
+		]
+	},
+	"gun.akm.fire": {
+		"sounds": [
+			"ballistic:gun/akm_fire"
+		]
+	},
+	"gun.akm.fire_local": {
+		"sounds": [
+			"ballistic:gun/akm_fire_stereo"
+		]
+	},
+	"gun.akm.fire_suppressed": {
+		"sounds": [
+			"ballistic:gun/akm_fire_suppressed"
+		]
+	},
+	"gun.akm.fire_suppressed_local": {
+		"sounds": [
+			"ballistic:gun/akm_fire_suppressed_stereo"
+		]
+	},
+	"gun.akm.bolt_pull": {
+		"sounds": [
+			"ballistic:gun/akm_bolt_pull"
+		]
+	},
+	"gun.akm.bolt_pull_local": {
+		"sounds": [
+			"ballistic:gun/akm_bolt_pull_stereo"
+		]
+	},
+	"gun.akm.bolt_release": {
+		"sounds": [
+			"ballistic:gun/akm_bolt_release"
+		]
+	},
+	"gun.akm.bolt_release_local": {
+		"sounds": [
+			"ballistic:gun/akm_bolt_release_stereo"
+		]
+	},
+	"gun.fire_selector": {
+		"sounds": [
+			"ballistic:gun/fire_selector"
+		]
+	},
+	"gun.scar.fire": {
+		"sounds": [
+			"ballistic:gun/scar_fire"
+		]
+	},
+	"gun.scar.fire_local": {
+		"sounds": [
+			"ballistic:gun/scar_fire_stereo"
+		]
+	},
+	"gun.scar.fire_suppressed": {
+		"sounds": [
+			"ballistic:gun/scar_fire_suppressed"
+		]
+	},
+	"gun.scar.fire_suppressed_local": {
+		"sounds": [
+			"ballistic:gun/scar_fire_suppressed_stereo"
+		]
+	},
+	"gun.bullet_pass_1": {
+		"sounds": [
+			"ballistic:gun/bullet_pass_1"
+		]
+	},
+	"gun.bullet_pass_2": {
+		"sounds": [
+			"ballistic:gun/bullet_pass_2"
+		]
+	},
+	"gun.bullet_pass_3": {
+		"sounds": [
+			"ballistic:gun/bullet_pass_3"
+		]
+	},
+	"gun.aug.fire": {
+		"sounds": [
+			"ballistic:gun/aug_fire"
+		]
+	},
+	"gun.aug.fire_local": {
+		"sounds": [
+			"ballistic:gun/aug_fire_stereo"
+		]
+	},
+	"gun.aug.fire_suppressed": {
+		"sounds": [
+			"ballistic:gun/aug_fire_suppressed"
+		]
+	},
+	"gun.aug.fire_suppressed_local": {
+		"sounds": [
+			"ballistic:gun/aug_fire_suppressed_stereo"
+		]
+	},
+	"gun.g36c.fire": {
+		"sounds": [
+			"ballistic:gun/g36c_fire"
+		]
+	},
+	"gun.g36c.fire_local": {
+		"sounds": [
+			"ballistic:gun/g36c_fire_stereo"
+		]
+	},
+	"gun.g36c.fire_suppressed": {
+		"sounds": [
+			"ballistic:gun/g36c_fire_suppressed"
+		]
+	},
+	"gun.g36c.fire_suppressed_local": {
+		"sounds": [
+			"ballistic:gun/g36c_fire_suppressed_stereo"
+		]
+	},
+	"gun.mp5.fire": {
+		"sounds": [
+			"ballistic:gun/mp5_fire"
+		]
+	},
+	"gun.mp5.fire_local": {
+		"sounds": [
+			"ballistic:gun/mp5_fire_stereo"
+		]
+	},
+	"gun.mp5.fire_suppressed": {
+		"sounds": [
+			"ballistic:gun/mp5_fire_suppressed"
+		]
+	},
+	"gun.mp5.fire_suppressed_local": {
+		"sounds": [
+			"ballistic:gun/mp5_fire_suppressed_stereo"
+		]
+	},
+	"gun.vector.fire": {
+		"sounds": [
+			"ballistic:gun/vector_fire"
+		]
+	},
+	"gun.vector.fire_local": {
+		"sounds": [
+			"ballistic:gun/vector_fire_stereo"
+		]
+	},
+	"gun.vector.fire_suppressed": {
+		"sounds": [
+			"ballistic:gun/vector_fire_suppressed"
+		]
+	},
+	"gun.vector.fire_suppressed_local": {
+		"sounds": [
+			"ballistic:gun/vector_fire_suppressed_stereo"
+		]
+	},
+	"gun.ump45.fire": {
+		"sounds": [
+			"ballistic:gun/ump45_fire"
+		]
+	},
+	"gun.ump45.fire_local": {
+		"sounds": [
+			"ballistic:gun/ump45_fire_stereo"
+		]
+	},
+	"gun.ump45.fire_suppressed": {
+		"sounds": [
+			"ballistic:gun/ump45_fire_suppressed"
+		]
+	},
+	"gun.ump45.fire_suppressed_local": {
+		"sounds": [
+			"ballistic:gun/ump45_fire_suppressed_stereo"
+		]
+	},
+	"gun.beretta.fire": {
+		"sounds": [
+			"ballistic:gun/beretta_fire"
+		]
+	},
+	"gun.beretta.fire_local": {
+		"sounds": [
+			"ballistic:gun/beretta_fire_stereo"
+		]
+	},
+	"gun.beretta.fire_suppressed": {
+		"sounds": [
+			"ballistic:gun/beretta_fire_suppressed"
+		]
+	},
+	"gun.beretta.fire_suppressed_local": {
+		"sounds": [
+			"ballistic:gun/beretta_fire_suppressed_stereo"
+		]
+	},
+	"gun.glock17.fire": {
+		"sounds": [
+			"ballistic:gun/glock17_fire"
+		]
+	},
+	"gun.glock17.fire_local": {
+		"sounds": [
+			"ballistic:gun/glock17_fire_stereo"
+		]
+	},
+	"gun.glock17.fire_suppressed": {
+		"sounds": [
+			"ballistic:gun/glock17_fire_suppressed"
+		]
+	},
+	"gun.glock17.fire_suppressed_local": {
+		"sounds": [
+			"ballistic:gun/glock17_fire_suppressed_stereo"
+		]
+	},
+	"gun.m1911.fire": {
+		"sounds": [
+			"ballistic:gun/m1911_fire"
+		]
+	},
+	"gun.m1911.fire_local": {
+		"sounds": [
+			"ballistic:gun/m1911_fire_stereo"
+		]
+	},
+	"gun.m1911.fire_suppressed": {
+		"sounds": [
+			"ballistic:gun/m1911_fire_suppressed"
+		]
+	},
+	"gun.m1911.fire_suppressed_local": {
+		"sounds": [
+			"ballistic:gun/m1911_fire_suppressed_stereo"
+		]
+	},
+	"gun.deagle.fire": {
+		"sounds": [
+			"ballistic:gun/deagle_fire"
+		]
+	},
+	"gun.deagle.fire_local": {
+		"sounds": [
+			"ballistic:gun/deagle_fire_stereo"
+		]
+	},
+	"gun.revolver.spin": {
+		"sounds": [
+			"ballistic:gun/revolver_spin"
+		]
+	},
+	"gun.revolver.spin_local": {
+		"sounds": [
+			"ballistic:gun/revolver_spin_stereo"
+		]
+	},
+	"gun.revolver.insert": {
+		"sounds": [
+			"ballistic:gun/revolver_insert"
+		]
+	},
+	"gun.revolver.insert_local": {
+		"sounds": [
+			"ballistic:gun/revolver_insert_stereo"
+		]
+	},
+	"gun.revolver.close": {
+		"sounds": [
+			"ballistic:gun/revolver_close"
+		]
+	},
+	"gun.revolver.close_local": {
+		"sounds": [
+			"ballistic:gun/revolver_close_stereo"
+		]
+	},
+	"gun.revolver.fire": {
+		"sounds": [
+			"ballistic:gun/revolver_fire"
+		]
+	},
+	"gun.revolver.fire_local": {
+		"sounds": [
+			"ballistic:gun/revolver_fire_stereo"
+		]
+	},
+	"gun.revolver.open": {
+		"sounds": [
+			"ballistic:gun/revolver_open"
+		]
+	},
+	"gun.revolver.open_local": {
+		"sounds": [
+			"ballistic:gun/revolver_open_stereo"
+		]
+	},
+	"gun.shotgun.fire": {
+		"sounds": [
+			"ballistic:gun/shotgun_fire"
+		]
+	},
+	"gun.shotgun.fire_local": {
+		"sounds": [
+			"ballistic:gun/shotgun_fire_stereo"
+		]
+	},
+	"gun.shotgun.insert": {
+		"sounds": [
+			"ballistic:gun/shotgun_insert"
+		]
+	},
+	"gun.shotgun.insert_local": {
+		"sounds": [
+			"ballistic:gun/shotgun_insert_stereo"
+		]
+	},
+	"gun.shotgun.pump_back": {
+		"sounds": [
+			"ballistic:gun/shotgun_pump_back"
+		]
+	},
+	"gun.shotgun.pump_back_local": {
+		"sounds": [
+			"ballistic:gun/shotgun_pump_back_stereo"
+		]
+	},
+	"gun.shotgun.pump_forward": {
+		"sounds": [
+			"ballistic:gun/shotgun_pump_forward"
+		]
+	},
+	"gun.shotgun.pump_forward_local": {
+		"sounds": [
+			"ballistic:gun/shotgun_pump_forward_stereo"
+		]
+	},
+	"gun.double_barrel.fire": {
+		"sounds": [
+			"ballistic:gun/double_barrel_fire"
+		]
+	},
+	"gun.double_barrel.fire_local": {
+		"sounds": [
+			"ballistic:gun/double_barrel_fire_stereo"
+		]
+	},
+	"gun.double_barrel.open": {
+		"sounds": [
+			{
+				"name": "ballistic:gun/revolver_open",
+				"pitch": 0.85
+			}
+		]
+	},
+	"gun.double_barrel.open_local": {
+		"sounds": [
+			{
+				"name": "ballistic:gun/revolver_open_stereo",
+				"pitch": 0.85
+			}
+		]
+	},
+	"gun.double_barrel.insert": {
+		"sounds": [
+			"ballistic:gun/shotgun_insert"
+		]
+	},
+	"gun.double_barrel.insert_local": {
+		"sounds": [
+			"ballistic:gun/shotgun_insert_stereo"
+		]
+	},
+	"gun.double_barrel.close": {
+		"sounds": [
+			{
+				"name": "ballistic:gun/revolver_close",
+				"pitch": 0.8
+			}
+		]
+	},
+	"gun.double_barrel.close_local": {
+		"sounds": [
+			{
+				"name": "ballistic:gun/revolver_close_stereo",
+				"pitch": 0.8
+			}
+		]
+	},
+	"gun.sks.fire": {
+		"sounds": [
+			"ballistic:gun/sks_fire"
+		]
+	},
+	"gun.sks.fire_local": {
+		"sounds": [
+			"ballistic:gun/sks_fire_stereo"
+		]
+	},
+	"gun.sks.fire_suppressed": {
+		"sounds": [
+			"ballistic:gun/sks_fire_suppressed"
+		]
+	},
+	"gun.sks.fire_suppressed_local": {
+		"sounds": [
+			"ballistic:gun/sks_fire_suppressed_stereo"
+		]
+	},
+	"gun.svd.fire": {
+		"sounds": [
+			"ballistic:gun/svd_fire"
+		]
+	},
+	"gun.svd.fire_local": {
+		"sounds": [
+			"ballistic:gun/svd_fire_stereo"
+		]
+	},
+	"gun.svd.fire_suppressed": {
+		"sounds": [
+			"ballistic:gun/svd_fire_suppressed"
+		]
+	},
+	"gun.svd.fire_suppressed_local": {
+		"sounds": [
+			"ballistic:gun/svd_fire_suppressed_stereo"
+		]
+	},
+	"gun.kar98k.fire": {
+		"sounds": [
+			"ballistic:gun/kar98k_fire"
+		]
+	},
+	"gun.kar98k.fire_local": {
+		"sounds": [
+			"ballistic:gun/kar98k_fire_stereo"
+		]
+	},
+	"gun.kar98k.fire_suppressed": {
+		"sounds": [
+			"ballistic:gun/kar98k_fire_suppressed"
+		]
+	},
+	"gun.kar98k.fire_suppressed_local": {
+		"sounds": [
+			"ballistic:gun/kar98k_fire_suppressed_stereo"
+		]
+	},
+	"gun.kar98k.bolt_back": {
+		"sounds": [
+			"ballistic:gun/kar98k_bolt_back"
+		]
+	},
+	"gun.kar98k.bolt_back_local": {
+		"sounds": [
+			"ballistic:gun/kar98k_bolt_back_stereo"
+		]
+	},
+	"gun.kar98k.bolt_forward": {
+		"sounds": [
+			"ballistic:gun/kar98k_bolt_forward"
+		]
+	},
+	"gun.kar98k.bolt_forward_local": {
+		"sounds": [
+			"ballistic:gun/kar98k_bolt_forward_stereo"
+		]
+	},
+	"gun.barrett.fire": {
+		"sounds": [
+			"ballistic:gun/barrett_fire"
+		]
+	},
+	"gun.barrett.fire_local": {
+		"sounds": [
+			"ballistic:gun/barrett_fire_stereo"
+		]
+	},
+	"gun.barrett.fire_suppressed": {
+		"sounds": [
+			"ballistic:gun/barrett_fire_suppressed"
+		]
+	},
+	"gun.barrett.fire_suppressed_local": {
+		"sounds": [
+			"ballistic:gun/barrett_fire_suppressed_stereo"
+		]
+	}
+}

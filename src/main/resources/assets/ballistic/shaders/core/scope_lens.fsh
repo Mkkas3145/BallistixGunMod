@@ -1,0 +1,191 @@
+#version 330
+#extension GL_ARB_separate_shader_objects : require
+
+// 스코프 렌즈: 총을 다 그린 뒤, 접안렌즈의 원 안에만 확대된 장면을 덧그린다.
+// 장면은 총까지 다 그린 화면을 복사한 것(Scene)이다. 스코프를 들여다보는 동안에는 렌즈 너머의 총 부품을
+// 아예 그리지 않으므로(ScopeView) 그 자리에는 월드만 찍혀 있다.
+// 렌즈 원판은 모델 좌표의 평면 z = Lens.z 위에 있고, 픽셀마다 그 평면과 만나는 점을 구해서 원 안인지 판단한다.
+layout(std140) uniform LensUniforms {
+    mat4 ClipToModel;   // 화면(클립) 좌표 -> 총 모델 좌표
+    vec4 ClipBounds;
+    vec4 ViewportDepth; // 조준선: 가로선 위 좌우 눈금의 간격, 그 높이, 위쪽 눈금이 끝나는 거리 (0 이면 다른 방향과 같다), 세로선이 시작하는 거리
+    vec4 Lens;          // 렌즈 중심 (x, y), 평면의 z, 반지름
+    vec4 Axis;          // 조준축이 렌즈 평면과 만나는 점 (x, y), 그 점의 화면 좌표 (x, y)
+    vec4 Look;          // 배율, 상이 보이는 범위의 반지름, 상이 보이는 정도 (0~1), 렌즈 왜곡의 세기
+    vec4 ReticleA;      // 조준선: 점의 반지름, 원의 반지름, 원의 선 굵기, 눈금이 시작하는 거리
+    vec4 ReticleB;      // 조준선: 눈금이 끝나는 거리, 눈금의 굵기, 원의 아래쪽이 트인 각도의 절반 (라디안), 거리 보정 눈금의 개수
+    vec4 ReticleC;      // 조준선: 거리 보정 눈금의 간격, 맨 위 눈금의 폭, 굵기, 첫 눈금까지의 거리
+    vec4 Aperture;      // 렌즈를 들여다보는 구멍의 입구: 반지름 (0 이면 없음), 평면의 z / 조준선: 눈금 간격이 늘어나는 양, 세로선의 굵기
+    vec4 ReticleD;      // 조준선: 셰브론의 높이, 아래쪽 반폭, 선 굵기, 가로선 위 좌우 눈금의 개수 (한쪽)
+    vec4 ReticleE;      // 조준선: 바깥쪽 굵은 기둥이 시작하는 거리 (0 이면 없음), 기둥의 굵기, 아래 눈금이 좁아지는 비율, 밀닷의 점 반지름 (0 이면 좌우 눈금)
+    vec4 ReticleColor;  // 조준선의 색 (검정이면 유리에 새긴 조준선), 가운데 빛나는 부분의 반지름 (0 이면 없음)
+    vec4 ReticleLit;    // 가운데 빛나는 부분의 색 / 1 이면 렌즈 없이 조준선만 그린다 (배율이 없는 조준기)
+};
+
+uniform sampler2D Scene;
+
+layout(location = 0) in vec2 screenNdc;
+layout(location = 0) out vec4 fragColor;
+
+vec3 toModel(vec2 ndc, float clipDepth) {
+    vec4 point = ClipToModel * vec4(ndc, clipDepth, 1.0);
+    return point.xyz / point.w;
+}
+
+void main() {
+    // 이 픽셀을 지나는 시선이 렌즈 평면과 만나는 점
+    vec3 near = toModel(screenNdc, 0.25);
+    vec3 far = toModel(screenNdc, 0.75);
+    float t = (Lens.z - near.z) / (far.z - near.z);
+    vec2 onLens = mix(near.xy, far.xy, t);
+    float fromCenter = length(onLens - Lens.xy);
+    // 배율이 없는 조준기(레드도트·홀로그램): 렌즈가 없다. 창은 원이 아니라 모서리가 둥근 네모이고,
+    // 그 모양은 Aperture.xy (반폭, 위·아래 모서리의 둥글기)와 Look.yw (아랫변, 윗변의 높이; 조준선 기준)에 실려 온다
+    bool plain = ReticleLit.w > 0.5;
+    bool windowed = plain && Aperture.x > 0.0;
+    float inside;
+    float toEdge = 0.0;     // 창 가장자리까지의 거리 (안쪽이 양수). 창이 있을 때만 쓴다
+    if (windowed) {
+        vec2 halfSize = vec2(Aperture.x, (Look.w - Look.y) * 0.5);
+        // 모서리의 둥글기는 위와 아래가 다를 수 있다 (창틀의 아래가 각진 조준기). 한 칸에 같이 실려 온다:
+        // 2 미만의 부분이 위 모서리, 2 의 배수 부분을 4096 으로 나눈 것이 아래 모서리
+        vec2 rel = onLens - Lens.xy - vec2(0.0, (Look.w + Look.y) * 0.5);
+        float corner = rel.y < 0.0 ? floor(Aperture.y * 0.5) / 4096.0 : mod(Aperture.y, 2.0);
+        vec2 fromMiddle = abs(rel) - halfSize + corner;
+        toEdge = -(length(max(fromMiddle, 0.0)) + min(max(fromMiddle.x, fromMiddle.y), 0.0) - corner);
+        inside = clamp(toEdge / max(fwidth(toEdge), 1.0e-6), 0.0, 1.0);
+    } else {
+        // 가장자리 한 픽셀은 부드럽게 끊는다
+        float edge = fwidth(fromCenter);
+        inside = clamp((Lens.w - fromCenter) / max(edge, 1.0e-6), 0.0, 1.0);
+        // 렌즈는 접안부 구멍 안쪽에 있고, 그 구멍의 입구를 통해 보이는 부분만 그린다. 입구 밖으로 나가는 시선에는
+        // 구멍의 벽이 보여야 한다. 총을 그린 깊이에 기대지 않고 계산으로 잘라서, 렌즈가 벽을 덮어 그리지 않게 한다
+        if (!plain && Aperture.x > 0.0) {
+            float tA = (Aperture.y - near.z) / (far.z - near.z);
+            float fromOpening = length(mix(near.xy, far.xy, tA) - Lens.xy);
+            inside *= clamp((Aperture.x - fromOpening) / max(fwidth(fromOpening), 1.0e-6), 0.0, 1.0);
+        }
+    }
+    if (inside <= 0.0) discard;
+
+    // 확대: 조준축이 가리키는 곳을 중심으로 화면을 배율만큼 당겨 본다
+    vec2 fromAim = (screenNdc - Axis.zw) / Look.x;
+    // 렌즈 왜곡: 가운데는 그대로이고 가장자리로 갈수록 상이 늘어난다 (실패형 왜곡). 세기가 음수면 가장자리의 시선이
+    // 안쪽으로 당겨져 상이 커 보인다. 바깥으로 미는 쪽(양수)은 렌즈 밖의 화면, 즉 스코프 자신의 테를 끌어오므로 쓰지 않는다.
+    // 색마다 왜곡을 아주 조금 다르게 줘서 가장자리에 옅은 색 번짐이 생긴다
+    float fromCenter01 = clamp(fromCenter / Lens.w, 0.0, 1.0);
+    float bend = plain ? 0.0 : Look.w * fromCenter01 * fromCenter01;
+    vec3 color = vec3(
+            texture(Scene, (Axis.zw + fromAim * (1.0 + bend * 1.06)) * 0.5 + 0.5).r,
+            texture(Scene, (Axis.zw + fromAim * (1.0 + bend)) * 0.5 + 0.5).g,
+            texture(Scene, (Axis.zw + fromAim * (1.0 + bend * 0.94)) * 0.5 + 0.5).b);
+
+    // 눈이 조준축에서 벗어나면 상이 한쪽부터 가려진다 (스코프 그림자)
+    float fromAxis = length(onLens - Axis.xy);
+    float shadow = smoothstep(Look.y * 0.82, Look.y, fromAxis);
+    // 렌즈 가장자리는 조금 어둡다
+    float rim = smoothstep(Lens.w * 0.8, Lens.w, fromCenter);
+    if (!plain) color *= 1.0 - 0.7 * rim * rim;
+    // 눈이 조준축에서 멀면 렌즈 전체가 고르게 어두워진다. 한쪽에만 상이 남으면 렌즈에 틈이 벌어진 것처럼 보인다
+    float visible = Look.z * (1.0 - shadow);
+    vec3 glass = vec3(0.012, 0.014, 0.018) + vec3(0.02, 0.026, 0.034) * (1.0 - fromCenter / Lens.w);
+    if (plain) {
+        // 창 가장자리의 그림자도 유리의 어두움도 없다. visible 은 조준선이 보이는 정도로만 쓴다
+        visible = Look.z;
+    } else {
+        color = mix(glass, color, visible);
+    }
+
+    // 조준선: 조준축이 지나는 자리에 도형으로 직접 그린다 (그림을 쓰지 않아 해상도와 상관없이 또렷하다).
+    // 총을 그리는 단계에서 그리면 이 렌즈가 덮어 버리므로 여기서 함께 그린다
+    vec2 mark = onLens - Axis.xy;
+    float along = max(abs(mark.x), abs(mark.y));
+    float across = min(abs(mark.x), abs(mark.y));
+    float pixel = max(fwidth(fromAxis), 1.0e-7);
+    float reticle = ReticleA.x > 0.0 ? clamp((ReticleA.x - fromAxis) / pixel + 0.5, 0.0, 1.0) : 0.0;
+    if (ReticleA.z > 0.0) {
+        float ring = clamp((ReticleA.z * 0.5 - abs(fromAxis - ReticleA.y)) / pixel + 0.5, 0.0, 1.0);
+        // 말굽형: 아래쪽을 일정 각도만큼 틔운다 (각도는 곧게 아래를 0 으로 잰다)
+        if (ReticleB.z > 0.0) {
+            float fromBottom = atan(abs(mark.x), -mark.y);
+            ring *= clamp((fromBottom - ReticleB.z) * fromAxis / pixel + 0.5, 0.0, 1.0);
+        }
+        reticle = max(reticle, ring);
+    }
+    // 거리 보정 눈금: 가운데 아래로 내려가는 짧은 가로선. 아래로 갈수록 좁고, 간격은 조금씩 벌어진다
+    int drops = int(ReticleB.w + 0.5);
+    float lastDrop = 0.0;
+    for (int i = 1; i <= drops; i++) {
+        float n = float(i - 1);
+        float below = ReticleC.w + ReticleC.x * n + Aperture.z * n * (n - 1.0) * 0.5;
+        lastDrop = below;
+        float halfWidth = ReticleC.y * 0.5 * max(1.0 - ReticleE.z * n, 0.3);
+        float dash = clamp((ReticleC.z * 0.5 - abs(mark.y + below)) / pixel + 0.5, 0.0, 1.0)
+                * clamp((halfWidth - abs(mark.x)) / pixel + 0.5, 0.0, 1.0);
+        reticle = max(reticle, dash);
+    }
+    // 눈금들을 잇는 세로선
+    if (Aperture.w > 0.0 && drops > 0) {
+        float stem = clamp((Aperture.w * 0.5 - abs(mark.x)) / pixel + 0.5, 0.0, 1.0)
+                * clamp((-mark.y - ViewportDepth.w) / pixel + 0.5, 0.0, 1.0) * clamp((lastDrop + mark.y) / pixel + 0.5, 0.0, 1.0);
+        reticle = max(reticle, stem);
+    }
+    // 가로선 위의 좌우 눈금: 일정한 간격의 짧은 세로 막대 (바람 보정·거리 측정용)
+    // 밀닷이면 막대 대신 둥근 점을 네 방향 모두에 찍는다 (along / across 는 가까운 축을 따라 잰 거리라 네 방향이 한 번에 된다)
+    for (int i = 1; i <= int(ReticleD.w + 0.5); i++) {
+        if (ReticleE.w > 0.0) {
+            float toDot = length(vec2(along - ViewportDepth.x * float(i), across));
+            reticle = max(reticle, clamp((ReticleE.w - toDot) / pixel + 0.5, 0.0, 1.0));
+        } else {
+            float hash = clamp((ReticleB.y * 0.5 - abs(abs(mark.x) - ViewportDepth.x * float(i))) / pixel + 0.5, 0.0, 1.0)
+                    * clamp((ViewportDepth.y * 0.5 - abs(mark.y)) / pixel + 0.5, 0.0, 1.0);
+            reticle = max(reticle, hash);
+        }
+    }
+    // 바깥쪽의 굵은 기둥: 좌·우·아래. 밀닷이면 위쪽에도 있다 (가는 가운데 선이 어디 있는지 한눈에 보이게 한다)
+    if (ReticleE.x > 0.0) {
+        bool down = abs(mark.y) > abs(mark.x) && mark.y < 0.0;
+        bool sideways = abs(mark.x) >= abs(mark.y);
+        if (down || sideways || ReticleE.w > 0.0) {
+            float post = clamp((ReticleE.y * 0.5 - across) / pixel + 0.5, 0.0, 1.0)
+                    * clamp((along - ReticleE.x) / pixel + 0.5, 0.0, 1.0) * clamp((ReticleB.x - along) / pixel + 0.5, 0.0, 1.0);
+            reticle = max(reticle, post);
+        }
+    }
+    // 셰브론: 꼭짓점이 조준축에 있고 아래로 벌어지는 ∧. 좌우가 같으므로 한쪽 다리까지의 거리만 잰다
+    if (ReticleD.x > 0.0) {
+        vec2 leg = vec2(ReticleD.y, -ReticleD.x);
+        vec2 at = vec2(abs(mark.x), mark.y);
+        float onLeg = clamp(dot(at, leg) / dot(leg, leg), 0.0, 1.0);
+        float toLeg = length(at - leg * onLeg);
+        reticle = max(reticle, clamp((ReticleD.z * 0.5 - toLeg) / pixel + 0.5, 0.0, 1.0));
+    }
+    if (ReticleB.y > 0.0) {
+        // 네 방향의 눈금. 위쪽은 길이를 따로 줄 수 있고, 아래쪽은 세로선(거리 보정 눈금을 잇는 선)이 있으면 그것이 대신한다
+        bool vertical = abs(mark.y) > abs(mark.x);
+        float reach = vertical && mark.y > 0.0 && ViewportDepth.z > 0.0 ? ViewportDepth.z : ReticleB.x;
+        if (vertical && mark.y < 0.0 && Aperture.w > 0.0) reach = 0.0;
+        float tick = clamp((ReticleB.y * 0.5 - across) / pixel + 0.5, 0.0, 1.0)
+                * clamp((along - ReticleA.w) / pixel + 0.5, 0.0, 1.0) * clamp((reach - along) / pixel + 0.5, 0.0, 1.0);
+        reticle = max(reticle, tick);
+    }
+    // 색: 빛을 내는 조준선은 빨강, 유리에 새긴 조준선은 검정. 새긴 조준선의 한가운데만 불이 들어오는 것도 있다
+    vec3 ink = fromAxis < ReticleColor.w ? ReticleLit.rgb : ReticleColor.rgb;
+    if (plain) {
+        if (windowed) {
+            // 유리의 느낌: 창 가장자리로 갈수록 조금 어두워지고(틀의 그림자), 전체에 옅은 푸른 기가 돈다.
+            // 눈이 조준축에서 벗어나면(visible 이 줄면) 함께 사라진다: 비스듬히 볼 때는 창 앞의 부품을 덮어 그리면 안 된다
+            float reach = min(Aperture.x, (Look.w - Look.y) * 0.5);
+            float nearEdge = 1.0 - smoothstep(0.0, reach * 0.55, toEdge);
+            vec3 glass = color * (1.0 - 0.42 * nearEdge * nearEdge) * vec3(0.95, 0.985, 1.0);
+            color = mix(color, glass, visible);
+            fragColor = vec4(mix(color, ink, reticle * visible), inside * visible + reticle * visible * inside * (1.0 - visible));
+            return;
+        }
+        // 창 모양을 모르면 조준선이 있는 픽셀만 칠한다. 그 밖의 픽셀은 손대지 않는다 (투명)
+        fragColor = vec4(ink, reticle * visible * inside);
+        return;
+    }
+    color = mix(color, ink, reticle * visible);
+    fragColor = vec4(color, inside);
+}

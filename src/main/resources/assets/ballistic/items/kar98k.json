@@ -1,0 +1,158 @@
+{
+	"model": {
+		"type": "minecraft:condition",
+		"property": "minecraft:has_component",
+		"component": "ballistic:showcase",
+		"on_true": {
+			"type": "minecraft:composite",
+			"models": [
+				{
+					"type": "minecraft:model",
+					"model": "ballistic:item/kar98k_side"
+				},
+				{
+					"type": "minecraft:model",
+					"model": "ballistic:item/kar98k_side_bolt"
+				},
+				{
+					"type": "minecraft:condition",
+					"property": "minecraft:has_component",
+					"component": "ballistic:sight",
+					"on_true": {
+						"type": "minecraft:empty"
+					},
+					"on_false": {
+						"type": "minecraft:model",
+						"model": "ballistic:item/kar98k_side_iron_sights"
+					}
+				},
+				{
+					"type": "minecraft:condition",
+					"property": "minecraft:has_component",
+					"component": "ballistic:sight",
+					"on_true": {
+						"type": "minecraft:model",
+						"model": "ballistic:item/kar98k_side_rail"
+					},
+					"on_false": {
+						"type": "minecraft:empty"
+					}
+				}
+			]
+		},
+		"on_false": {
+			"type": "minecraft:select",
+			"property": "minecraft:display_context",
+			"cases": [
+				{
+					"when": [
+						"firstperson_righthand",
+						"firstperson_lefthand"
+					],
+					"model": {
+						"type": "minecraft:composite",
+						"models": [
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/kar98k"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/kar98k_bolt"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/kar98k_clip"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/kar98k_round"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/hk416_casing"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/hk416_casing"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/hk416_casing"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/hk416_casing"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/hk416_muzzle_flash"
+							},
+							{
+								"type": "minecraft:condition",
+								"property": "minecraft:has_component",
+								"component": "ballistic:sight",
+								"on_true": {
+									"type": "minecraft:empty"
+								},
+								"on_false": {
+									"type": "minecraft:model",
+									"model": "ballistic:item/kar98k_iron_sights"
+								}
+							},
+							{
+								"type": "minecraft:condition",
+								"property": "minecraft:has_component",
+								"component": "ballistic:sight",
+								"on_true": {
+									"type": "minecraft:model",
+									"model": "ballistic:item/kar98k_rail"
+								},
+								"on_false": {
+									"type": "minecraft:empty"
+								}
+							}
+						]
+					}
+				}
+			],
+			"fallback": {
+				"type": "minecraft:composite",
+				"models": [
+					{
+						"type": "minecraft:model",
+						"model": "ballistic:item/kar98k"
+					},
+					{
+						"type": "minecraft:model",
+						"model": "ballistic:item/kar98k_bolt"
+					},
+					{
+						"type": "minecraft:condition",
+						"property": "minecraft:has_component",
+						"component": "ballistic:sight",
+						"on_true": {
+							"type": "minecraft:empty"
+						},
+						"on_false": {
+							"type": "minecraft:model",
+							"model": "ballistic:item/kar98k_iron_sights"
+						}
+					},
+					{
+						"type": "minecraft:condition",
+						"property": "minecraft:has_component",
+						"component": "ballistic:sight",
+						"on_true": {
+							"type": "minecraft:model",
+							"model": "ballistic:item/kar98k_rail"
+						},
+						"on_false": {
+							"type": "minecraft:empty"
+						}
+					}
+				]
+			}
+		}
+	}
+}

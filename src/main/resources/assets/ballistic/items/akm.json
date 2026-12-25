@@ -1,0 +1,190 @@
+{
+	"model": {
+		"type": "minecraft:condition",
+		"property": "minecraft:has_component",
+		"component": "ballistic:showcase",
+		"on_true": {
+			"type": "minecraft:composite",
+			"models": [
+				{
+					"type": "minecraft:model",
+					"model": "ballistic:item/akm_side"
+				},
+				{
+					"type": "minecraft:model",
+					"model": "ballistic:item/akm_side_bolt"
+				},
+				{
+					"type": "minecraft:condition",
+					"property": "minecraft:has_component",
+					"component": "ballistic:magazine",
+					"on_true": {
+						"type": "minecraft:empty"
+					},
+					"on_false": {
+						"type": "minecraft:model",
+						"model": "ballistic:item/akm_side_magazine"
+					}
+				},
+				{
+					"type": "minecraft:model",
+					"model": "ballistic:item/akm_side_selector"
+				},
+				{
+					"type": "minecraft:condition",
+					"property": "minecraft:has_component",
+					"component": "ballistic:sight",
+					"on_true": {
+						"type": "minecraft:empty"
+					},
+					"on_false": {
+						"type": "minecraft:model",
+						"model": "ballistic:item/akm_side_iron_sights"
+					}
+				},
+				{
+					"type": "minecraft:condition",
+					"property": "minecraft:has_component",
+					"component": "ballistic:sight",
+					"on_true": {
+						"type": "minecraft:model",
+						"model": "ballistic:item/akm_side_rail"
+					},
+					"on_false": {
+						"type": "minecraft:empty"
+					}
+				}
+			]
+		},
+		"on_false": {
+			"type": "minecraft:select",
+			"property": "minecraft:display_context",
+			"cases": [
+				{
+					"when": [
+						"firstperson_righthand",
+						"firstperson_lefthand"
+					],
+					"model": {
+						"type": "minecraft:composite",
+						"models": [
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/akm"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/akm_bolt"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/akm_magazine"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/akm_selector"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/hk416_casing"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/hk416_casing"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/hk416_casing"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/hk416_casing"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/hk416_muzzle_flash"
+							},
+							{
+								"type": "minecraft:condition",
+								"property": "minecraft:has_component",
+								"component": "ballistic:sight",
+								"on_true": {
+									"type": "minecraft:empty"
+								},
+								"on_false": {
+									"type": "minecraft:model",
+									"model": "ballistic:item/akm_iron_sights"
+								}
+							},
+							{
+								"type": "minecraft:condition",
+								"property": "minecraft:has_component",
+								"component": "ballistic:sight",
+								"on_true": {
+									"type": "minecraft:model",
+									"model": "ballistic:item/akm_rail"
+								},
+								"on_false": {
+									"type": "minecraft:empty"
+								}
+							}
+						]
+					}
+				}
+			],
+			"fallback": {
+				"type": "minecraft:composite",
+				"models": [
+					{
+						"type": "minecraft:model",
+						"model": "ballistic:item/akm"
+					},
+					{
+						"type": "minecraft:model",
+						"model": "ballistic:item/akm_bolt"
+					},
+					{
+						"type": "minecraft:condition",
+						"property": "minecraft:has_component",
+						"component": "ballistic:magazine",
+						"on_true": {
+							"type": "minecraft:empty"
+						},
+						"on_false": {
+							"type": "minecraft:model",
+							"model": "ballistic:item/akm_magazine"
+						}
+					},
+					{
+						"type": "minecraft:model",
+						"model": "ballistic:item/akm_selector"
+					},
+					{
+						"type": "minecraft:condition",
+						"property": "minecraft:has_component",
+						"component": "ballistic:sight",
+						"on_true": {
+							"type": "minecraft:empty"
+						},
+						"on_false": {
+							"type": "minecraft:model",
+							"model": "ballistic:item/akm_iron_sights"
+						}
+					},
+					{
+						"type": "minecraft:condition",
+						"property": "minecraft:has_component",
+						"component": "ballistic:sight",
+						"on_true": {
+							"type": "minecraft:model",
+							"model": "ballistic:item/akm_rail"
+						},
+						"on_false": {
+							"type": "minecraft:empty"
+						}
+					}
+				]
+			}
+		}
+	}
+}

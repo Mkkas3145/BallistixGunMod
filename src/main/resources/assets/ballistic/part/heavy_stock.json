@@ -1,0 +1,9 @@
+{
+	"_comment": "좌표는 파츠 모델(models/item/heavy_stock.json) 기준, 모델 단위(1/16 블록).",
+	"slot": "stock",
+	"mount": [
+		7.8025,
+		9.51,
+		1.17
+	]
+}

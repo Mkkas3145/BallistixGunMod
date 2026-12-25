@@ -1,0 +1,22 @@
+{
+	"parent": "ballistic:item/double_barrel",
+	"display": {
+		"gui": {
+			"rotation": [
+				0,
+				90,
+				0
+			],
+			"translation": [
+				1.05,
+				2.156,
+				0
+			],
+			"scale": [
+				3.0422,
+				3.0422,
+				3.0422
+			]
+		}
+	}
+}

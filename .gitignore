@@ -1,0 +1,48 @@
+# gradle
+
+.gradle/
+build/
+out/
+classes/
+
+# eclipse
+
+*.launch
+
+# idea
+
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# vscode
+
+.settings/
+.vscode/
+bin/
+.classpath
+.project
+
+# macos
+
+*.DS_Store
+
+# fabric
+
+run/
+
+# java
+
+hs_err_*.log
+replay_*.log
+*.hprof
+*.jfr
+
+# 비교해 들어 본 남의 소리 (게임에 들어가지 않는다; 출처마다 사용 조건이 달라 올리지 않는다)
+
+sound_candidates/
+
+# 들어 보려고 만든 미리듣기 파일 (게임에 들어가지 않는다)
+
+preview/

@@ -1,0 +1,22 @@
+{
+	"parent": "ballistic:item/vector_selector",
+	"display": {
+		"gui": {
+			"rotation": [
+				0,
+				90,
+				0
+			],
+			"translation": [
+				-21.56,
+				18.972,
+				0
+			],
+			"scale": [
+				4.0,
+				4.0,
+				4.0
+			]
+		}
+	}
+}

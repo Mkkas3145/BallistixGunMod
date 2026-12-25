@@ -1,0 +1,22 @@
+{
+	"parent": "ballistic:item/ump45_selector",
+	"display": {
+		"gui": {
+			"rotation": [
+				0,
+				90,
+				0
+			],
+			"translation": [
+				-16.06,
+				5.397,
+				0
+			],
+			"scale": [
+				4.0,
+				4.0,
+				4.0
+			]
+		}
+	}
+}

@@ -1,0 +1,30 @@
+{
+	"schemaVersion": 1,
+	"id": "ballistic",
+	"version": "${version}",
+	"name": "BALLISTIC",
+	"description": "Modern firearms for Minecraft.",
+	"authors": [],
+	"license": "All-Rights-Reserved",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.ballistic.Ballistic"
+		],
+		"client": [
+			"com.ballistic.client.BallisticClient"
+		]
+	},
+	"mixins": [
+		{
+			"config": "ballistic.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4.1",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

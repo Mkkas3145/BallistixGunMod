@@ -1,0 +1,22 @@
+{
+	"parent": "ballistic:item/sks_stock",
+	"display": {
+		"gui": {
+			"rotation": [
+				0,
+				90,
+				0
+			],
+			"translation": [
+				0.759,
+				4.956,
+				0
+			],
+			"scale": [
+				3.0345,
+				3.0345,
+				3.0345
+			]
+		}
+	}
+}

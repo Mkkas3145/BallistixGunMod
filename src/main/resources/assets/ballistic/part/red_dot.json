@@ -1,0 +1,26 @@
+{
+	"_comment": "좌표는 파츠 모델(models/item/red_dot.json) 기준, 모델 단위(1/16 블록).",
+	"slot": "sight",
+	"mount": [
+		8.0,
+		6.7737,
+		7.9925
+	],
+	"sight_point": [
+		8.0,
+		8.9537,
+		7.3825
+	],
+	"eye_distance": 0.4,
+	"fov_scale": 0.8,
+	"reticle": {
+		"dot": 0.028
+	},
+	"window_radius": 0.7,
+	"window": {
+		"half_width": 1.065,
+		"y_min": -0.6375,
+		"y_max": 0.7375,
+		"corner": 0.3475
+	}
+}

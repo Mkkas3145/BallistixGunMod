@@ -1,0 +1,9 @@
+{
+	"_comment": "좌표는 파츠 모델(models/item/ext_magazine.json) 기준, 모델 단위(1/16 블록).",
+	"slot": "magazine",
+	"mount": [
+		8.0,
+		12.295,
+		8.14
+	]
+}

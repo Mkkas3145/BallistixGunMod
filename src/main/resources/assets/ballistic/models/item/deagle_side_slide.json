@@ -1,0 +1,22 @@
+{
+	"parent": "ballistic:item/deagle_slide",
+	"display": {
+		"gui": {
+			"rotation": [
+				0,
+				90,
+				0
+			],
+			"translation": [
+				-9.222,
+				12.057,
+				0
+			],
+			"scale": [
+				4.0,
+				4.0,
+				4.0
+			]
+		}
+	}
+}

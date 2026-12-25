@@ -1,0 +1,32 @@
+{
+	"_comment": "좌표는 파츠 모델(models/item/holo_sight.json) 기준, 모델 단위(1/16 블록).",
+	"slot": "sight",
+	"mount": [
+		8.0,
+		6.885,
+		8.1775
+	],
+	"sight_point": [
+		8.0,
+		8.845,
+		8.1275
+	],
+	"eye_distance": 0.4,
+	"fov_scale": 0.8,
+	"reticle": {
+		"dot": 0.016,
+		"ring": 0.108,
+		"ring_width": 0.018,
+		"tick_in": 0.117,
+		"tick_out": 0.15,
+		"tick_width": 0.018
+	},
+	"window_radius": 0.62,
+	"window": {
+		"half_width": 0.94,
+		"y_min": -0.62,
+		"y_max": 0.62,
+		"corner": 0.22,
+		"corner_bottom": 0.03
+	}
+}

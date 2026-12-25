@@ -1,0 +1,22 @@
+{
+	"parent": "ballistic:item/scar_selector",
+	"display": {
+		"gui": {
+			"rotation": [
+				0,
+				90,
+				0
+			],
+			"translation": [
+				4.472,
+				6.976,
+				0
+			],
+			"scale": [
+				3.1602,
+				3.1602,
+				3.1602
+			]
+		}
+	}
+}

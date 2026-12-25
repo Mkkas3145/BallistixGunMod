@@ -1,0 +1,22 @@
+{
+	"parent": "ballistic:item/shotgun",
+	"display": {
+		"gui": {
+			"rotation": [
+				0,
+				90,
+				0
+			],
+			"translation": [
+				0.453,
+				1.778,
+				0
+			],
+			"scale": [
+				3.0206,
+				3.0206,
+				3.0206
+			]
+		}
+	}
+}

@@ -1,0 +1,70 @@
+{
+	"model": {
+		"type": "minecraft:condition",
+		"property": "minecraft:has_component",
+		"component": "ballistic:showcase",
+		"on_true": {
+			"type": "minecraft:composite",
+			"models": [
+				{
+					"type": "minecraft:model",
+					"model": "ballistic:item/double_barrel_side"
+				},
+				{
+					"type": "minecraft:model",
+					"model": "ballistic:item/double_barrel_side_barrels"
+				}
+			]
+		},
+		"on_false": {
+			"type": "minecraft:select",
+			"property": "minecraft:display_context",
+			"cases": [
+				{
+					"when": [
+						"firstperson_righthand",
+						"firstperson_lefthand"
+					],
+					"model": {
+						"type": "minecraft:composite",
+						"models": [
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/double_barrel"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/double_barrel_barrels"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/double_barrel_shell_r"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/double_barrel_shell_l"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "ballistic:item/hk416_muzzle_flash"
+							}
+						]
+					}
+				}
+			],
+			"fallback": {
+				"type": "minecraft:composite",
+				"models": [
+					{
+						"type": "minecraft:model",
+						"model": "ballistic:item/double_barrel"
+					},
+					{
+						"type": "minecraft:model",
+						"model": "ballistic:item/double_barrel_barrels"
+					}
+				]
+			}
+		}
+	}
+}

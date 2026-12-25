@@ -1,0 +1,22 @@
+{
+	"parent": "ballistic:item/m1911_ext_magazine",
+	"display": {
+		"gui": {
+			"rotation": [
+				0,
+				90,
+				0
+			],
+			"translation": [
+				-11.488,
+				10.449,
+				0
+			],
+			"scale": [
+				4.0,
+				4.0,
+				4.0
+			]
+		}
+	}
+}

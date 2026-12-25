@@ -1,0 +1,39 @@
+{
+	"_comment": "좌표는 파츠 모델(models/item/scope_4x.json) 기준, 모델 단위(1/16 블록).",
+	"slot": "sight",
+	"mount": [
+		7.86,
+		6.514,
+		8.25
+	],
+	"sight_point": [
+		7.86,
+		8.564,
+		10.39
+	],
+	"eye_distance": 0.16,
+	"fov_scale": 1.0,
+	"reticle": {
+		"tick_in": 0.0,
+		"tick_out": 0.3,
+		"tick_up": 0.15,
+		"tick_width": 0.006,
+		"drop_start": 0.05,
+		"drop_spacing": 0.04,
+		"drop_growth": 0.012,
+		"drop_width": 0.07,
+		"drop_count": 5,
+		"drop_thickness": 0.006,
+		"stem_width": 0.006,
+		"stem_start": 0.0
+	},
+	"window_radius": 0.88,
+	"lens": {
+		"radius": 0.9572,
+		"magnification": 4.0,
+		"depth": 0.45,
+		"aperture_radius": 0.9092,
+		"aperture_depth": 0.12,
+		"distortion": -0.18
+	}
+}

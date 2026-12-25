@@ -1,0 +1,22 @@
+{
+	"parent": "ballistic:item/g36c_stock",
+	"display": {
+		"gui": {
+			"rotation": [
+				0,
+				90,
+				0
+			],
+			"translation": [
+				-6.319,
+				8.647,
+				0
+			],
+			"scale": [
+				3.7278,
+				3.7278,
+				3.7278
+			]
+		}
+	}
+}

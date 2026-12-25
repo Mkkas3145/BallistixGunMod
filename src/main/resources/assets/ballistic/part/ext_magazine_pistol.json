@@ -1,0 +1,9 @@
+{
+	"_comment": "좌표는 파츠 모델(models/item/ext_magazine_pistol.json) 기준, 모델 단위(1/16 블록). blockbench/gen_beretta.py 가 만든다.",
+	"slot": "magazine",
+	"mount": [
+		8.0,
+		13.592,
+		7.784
+	]
+}

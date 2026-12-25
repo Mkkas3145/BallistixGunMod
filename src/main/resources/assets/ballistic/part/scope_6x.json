@@ -1,0 +1,52 @@
+{
+	"_comment": "좌표는 파츠 모델(models/item/scope_6x.json) 기준, 모델 단위(1/16 블록).",
+	"slot": "sight",
+	"mount": [
+		7.934,
+		6.309,
+		8.9
+	],
+	"sight_point": [
+		7.934,
+		8.509,
+		11.14
+	],
+	"eye_distance": 0.16,
+	"fov_scale": 1.0,
+	"reticle": {
+		"dot": 0.006,
+		"tick_in": 0.02,
+		"tick_out": 0.7,
+		"tick_up": 0.7,
+		"tick_width": 0.005,
+		"drop_start": 0.045,
+		"drop_spacing": 0.036,
+		"drop_growth": 0.008,
+		"drop_width": 0.06,
+		"drop_count": 7,
+		"drop_thickness": 0.005,
+		"stem_width": 0.005,
+		"stem_start": 0.02,
+		"color": [
+			0.02,
+			0.02,
+			0.02
+		],
+		"lit_color": [
+			1.0,
+			0.17,
+			0.14
+		],
+		"lit_radius": 0.012
+	},
+	"window_radius": 0.92,
+	"lens": {
+		"radius": 0.998,
+		"magnification": 6.0,
+		"min_magnification": 3.0,
+		"depth": 0.45,
+		"aperture_radius": 0.95,
+		"aperture_depth": 0.12,
+		"distortion": -0.2
+	}
+}

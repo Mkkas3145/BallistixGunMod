@@ -1,0 +1,22 @@
+{
+	"parent": "ballistic:item/glock17_iron_sights",
+	"display": {
+		"gui": {
+			"rotation": [
+				0,
+				90,
+				0
+			],
+			"translation": [
+				-14.131,
+				11.238,
+				0
+			],
+			"scale": [
+				4.0,
+				4.0,
+				4.0
+			]
+		}
+	}
+}

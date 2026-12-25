@@ -1,0 +1,22 @@
+{
+	"parent": "ballistic:item/barrett_magazine",
+	"display": {
+		"gui": {
+			"rotation": [
+				0,
+				90,
+				0
+			],
+			"translation": [
+				3.278,
+				0.969,
+				0
+			],
+			"scale": [
+				2.8878,
+				2.8878,
+				2.8878
+			]
+		}
+	}
+}
