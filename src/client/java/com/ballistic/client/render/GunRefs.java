@@ -306,10 +306,10 @@ public record GunRefs(Display firstPersonRight, Display firstPersonLeft, Vector3
 					anim(root.getAsJsonObject("anim")),
 					// 재장전 방식: "rack" 이면 노리쇠 멈치가 없는 총이다 (AK 계열). 탄창을 앞으로 걸어 돌려 끼우고,
 					// 빈 총이었으면 장전손잡이를 당겼다 놓는다. 적지 않으면 노리쇠 멈치를 치는 방식 (AR 계열)
-					root.has("reload") && root.get("reload").getAsString().equals("rack"),
+					root.has("reload") && root.get("reload").getAsString().startsWith("rack"),
 					selector(root.getAsJsonObject("selector")),
 					// "press": 노리쇠 멈치가 있되 손바닥으로 치지 않고, 탄창을 꽂은 손이 그대로 올라가 엄지로 누른다 (SCAR)
-					root.has("reload") && root.get("reload").getAsString().equals("press"),
+					root.has("reload") && root.get("reload").getAsString().endsWith("press"),
 					// 재장전 모션의 수치는 HK416 의 탄창 자리 기준이다. 탄창이 다른 곳에 있는 총(불펍)은 그 차이를 적는다
 					// (모델 단위). reload_push 는 재장전하는 동안 총을 앞으로 내미는 양: 뒤에 있는 탄창이 화면에 들어오게 한다
 					root.has("reload_offset") ? vec(root.getAsJsonArray("reload_offset"), 0) : new Vector3f(),

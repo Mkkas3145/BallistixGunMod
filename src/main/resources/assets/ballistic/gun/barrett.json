@@ -154,7 +154,7 @@
 			10.0
 		]
 	},
-	"reload": "rack",
+	"reload": "rack_press",
 	"kick": 2.1,
 	"muzzle_flip": 1.0,
 	"flip_slow": 130.0

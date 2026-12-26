@@ -159,7 +159,7 @@
 			-13.25
 		]
 	},
-	"reload": "rack",
+	"reload": "rack_press",
 	"kick": 2.1,
 	"muzzle_flip": 0.86,
 	"own_magazine": true

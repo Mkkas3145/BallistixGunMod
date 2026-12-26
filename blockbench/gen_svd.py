@@ -308,7 +308,7 @@ if __name__ == "__main__":
                     "eject_position": P(0.7, 0.58, 22.5)}
     refs.pop("parts", None)
     # 재장전: AKM 과 같다. 탄창을 걸어 돌려 끼우고, 빈 총이었으면 장전손잡이를 당긴다 (ReloadAnim)
-    refs["reload"] = "rack"
+    refs["reload"] = "rack_press"          # 탄창은 SCAR 처럼 곧게 갈고, 빈 총이면 장전손잡이를 당긴다
     # 한 발이 가장 묵직한 소총: 뒤로 밀리는 거리는 가장 크게 (FireControl 이 2.1 에서 묶는다), 총구도 SKS 보다 조금 더 들린다
     refs["kick"] = 2.1
     refs["muzzle_flip"] = round(1.8 / 2.1, 2)

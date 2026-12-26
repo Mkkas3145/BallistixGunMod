@@ -329,7 +329,7 @@ if __name__ == "__main__":
                     "eject_position": P(0.5, 0.95, 22.3)}
     refs.pop("parts", None)
     # 재장전: AKM 과 같다. 탄창을 걸어 돌려 끼우고, 빈 총이었으면 장전손잡이를 당긴다 (ReloadAnim)
-    refs["reload"] = "rack"
+    refs["reload"] = "rack_press"          # 탄창은 SCAR 처럼 곧게 갈고, 빈 총이면 장전손잡이를 당긴다
     # 한 발이 소총탄 가운데 가장 묵직하다: 총이 조금 더 세게 밀리고 화면이 더 크게 차인다
     # 뒤로 밀리는 거리는 kick 2.1 에서 가장 크다 (FireControl 이 거기서 묶는다; 데저트 이글은 1.7). 화면도 그만큼 더 크게 차인다.
     # 총구가 들리는 양은 그대로 둔다: kick 이 들림에도 곱해지므로 그만큼 나눠 둔다

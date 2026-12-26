@@ -169,7 +169,7 @@
 			17.7
 		]
 	},
-	"reload": "rack",
+	"reload": "rack_press",
 	"kick": 2.1,
 	"muzzle_flip": 0.71,
 	"own_magazine": true

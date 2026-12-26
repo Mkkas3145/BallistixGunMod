@@ -1123,6 +1123,13 @@ public final class ReloadAnim {
 			key(AK_T_PULLED, Ease.OUT, AK_GUN_RACK_PULL), key(AK_T_RELEASE, Ease.SMOOTH, AK_GUN_RACK_HELD),
 			key(AK_T_CLOSED, Ease.IN, AK_GUN_RACK_SNAP), key(AK_T_SETTLED, Ease.OUT, AK_GUN_RACK),
 			key(ak(3.5F), Ease.SMOOTH, GUN_READY), key(ak(3.66F), Ease.OUT, GUN_REST), key(1.00F, Ease.SMOOTH, GUN_REST));
+	/** 탄창을 SCAR 처럼 다루는 총 (straightMag): 탄창을 다룬 자세가 SCAR 의 것이므로 거기서 눕히기 시작한다. 그 뒤는 같다. */
+	private static final Track AK_GUN_RACKING_STRAIGHT = new Track(
+			key(0.00F, Ease.SMOOTH, SCAR_WORK), key(AK_T_DONE, Ease.SMOOTH, SCAR_WORK),
+			key(AK_T_PULL - ak(0.07F), Ease.SMOOTH, AK_GUN_RACK), key(AK_T_PULL, Ease.SMOOTH, AK_GUN_RACK_BRACE),
+			key(AK_T_PULLED, Ease.OUT, AK_GUN_RACK_PULL), key(AK_T_RELEASE, Ease.SMOOTH, AK_GUN_RACK_HELD),
+			key(AK_T_CLOSED, Ease.IN, AK_GUN_RACK_SNAP), key(AK_T_SETTLED, Ease.OUT, AK_GUN_RACK),
+			key(ak(3.5F), Ease.SMOOTH, GUN_READY), key(ak(3.66F), Ease.OUT, GUN_REST), key(1.00F, Ease.SMOOTH, GUN_REST));
 	/** 빈 총 재장전에서 손이 총을 다루는 구간. */
 	private static final Track AK_BUSY_EMPTY = new Track(key(0.00F, 0), key(0.12F * AK_SCALE, 1), key(AK_T_SETTLED, 1), key(1.00F, 0));
 
@@ -1159,6 +1166,15 @@ public final class ReloadAnim {
 		float z = mag[2];
 		mag[1] = y * cos + z * sin;
 		mag[2] = z * cos - y * sin;
+	}
+
+	/**
+	 * 장전손잡이를 당기는 총 가운데, 탄창은 SCAR 처럼 곧게 다루는 총 ("rack_press"; DMR 과 바렛).
+	 * 탄창을 돌려 걸지 않는다: 곧게 뽑고 곧게 밀어 넣은 뒤 아래로 당겨 본다. 총 자세도 SCAR 의 것이다 (총구를 든 채 눈높이에서 다룬다).
+	 * 빈 총이었으면 그 뒤에 AK 처럼 장전손잡이를 당긴다.
+	 */
+	private static boolean straightMag() {
+		return rack() && press();
 	}
 
 	private static boolean rack() {
@@ -1441,9 +1457,9 @@ public final class ReloadAnim {
 			} else if (rack()) {
 				// 빈 총: 탄창을 다루는 동안은 같은 자세 트랙을 (늘려서) 쓰고, 그 뒤는 장전손잡이를 당기는 트랙으로 넘어간다
 				if (empty && progress >= AK_T_DONE) {
-					AK_GUN_RACKING.sample(progress, gun);
+					(press() ? AK_GUN_RACKING_STRAIGHT : AK_GUN_RACKING).sample(progress, gun);
 				} else {
-					AK_GUN_TACTICAL.sample(magPhase(progress, empty), gun);
+					(press() ? SCAR_GUN_TACTICAL : AK_GUN_TACTICAL).sample(magPhase(progress, empty), gun);
 				}
 			} else {
 				boolean press = press();
@@ -1532,7 +1548,7 @@ public final class ReloadAnim {
 		if (slapEmpty()) {
 			MAG.sample(slapPhase(progress), mag);
 		} else if (rack()) {
-			AK_MAG.sample(magPhase(progress, AmmoState.reloadFromEmpty()), mag);
+			(press() ? MAG : AK_MAG).sample(magPhase(progress, AmmoState.reloadFromEmpty()), mag);
 		} else {
 			(carry() ? CARRY_MAG : MAG).sample(progress, mag);
 		}
@@ -1601,6 +1617,7 @@ public final class ReloadAnim {
 		}
 		boolean rack = rack();
 		// 탄창을 다룬 뒤의 손: AR 은 노리쇠 멈치를 치고(옆으로), AK 는 장전손잡이를 당긴다(뒤로)
+		boolean straight = rack && press();
 		boolean press = !rack && press();
 		float[] action = rack ? AK_HAND_ON_HANDLE : press ? SCAR_HAND_ON_CATCH : HAND_ON_CATCH;
 		// AK 의 빈 총 재장전은 더 길다: 탄창을 다루는 트랙은 그 비율만큼 늘려 읽는다 (magPhase)
@@ -1611,13 +1628,13 @@ public final class ReloadAnim {
 		float follow = HAND_FOLLOW.sample(phase);
 		// 꽂은 뒤의 확인: AR 은 바닥을 올려 치고(위로), AK 는 뒤로 당겨 본다
 		// (SCAR 는 치지 않고 아래로 당겨 본다)
-		float tapUp = rack ? 0.0F : (press ? SCAR_HAND_TUG : HAND_TAP).sample(progress);
-		float tapBack = rack ? AK_HAND_TUG.sample(phase) : 0.0F;
+		float tapUp = straight ? SCAR_HAND_TUG.sample(phase) : rack ? 0.0F : (press ? SCAR_HAND_TUG : HAND_TAP).sample(progress);
+		float tapBack = rack && !straight ? AK_HAND_TUG.sample(phase) : 0.0F;
 		float slap = empty && !rack ? (press ? SCAR_HAND_PRESS : HAND_SLAP).sample(progress) : 0.0F;
 		float pull = empty && rack ? AK_HAND_RACK.sample(progress) : 0.0F;
 		float lift = empty && rack ? AK_HAND_RACK_LIFT.sample(progress) : 0.0F;
 		float toRest = Math.max(0.0F, 1.0F - toMag - toCatch);
-		(rack ? AK_MAG : carry() ? CARRY_MAG : MAG).sample(phase, mag);
+		(rack && !straight ? AK_MAG : carry() ? CARRY_MAG : MAG).sample(phase, mag);
 		tilt(mag);
 
 		Vector3f center = new Vector3f(rest.center()).mul(toRest)

@@ -47,22 +47,18 @@ public final class GunReload {
 		return count;
 	}
 
-	/**
-	 * 재장전을 시작할 수 있는가 (탄창이 덜 찼고 탄약이 있다). 클라이언트도 같은 조건을 쓴다.
-	 * 장전된 탄이 탄창 용량보다 적어야 한다: 탄창 용량만큼 차 있으면(빈 총을 재장전한 직후 등) 약실의 한 발을 더 얻으려고
-	 * 곧바로 또 재장전할 수 없다. 쏴서 탄창이 줄어야 다시 할 수 있다.
-	 */
+	/** 재장전을 시작할 수 있는가 (덜 찼고 탄약이 있다). 클라이언트도 같은 조건을 쓴다. */
 	public static boolean canReload(Player player, ItemStack gun, GunStats stats) {
 		return loaded(gun) < full(gun, stats, loaded(gun)) && (player.hasInfiniteMaterials() || reserve(player, stats.ammo()) > 0);
 	}
 
 	/**
-	 * 장전된 탄이 이 수에 못 미쳐야 재장전할 수 있다. 쏜 적이 있으면 약실의 한 발까지 친 용량이고,
-	 * 재장전하고 아직 쏘지 않았으면 탄창 용량이다 (갓 재장전한 총을 또 재장전해 한 발을 더 얻지 못하게).
+	 * 장전된 탄이 이 수에 못 미쳐야 재장전할 수 있다: 약실의 한 발까지 친 용량.
+	 * 빈 총을 재장전한 직후에도 다시 재장전할 수 있다. 노리쇠가 닫히면서 탄창의 한 발이 약실로 올라가 탄창이 한 발 비기 때문이다
+	 * (노리쇠 멈치를 누르든 장전손잡이를 당기든 같다).
 	 */
 	public static int full(ItemStack gun, GunStats stats, int loaded) {
-		int capacity = com.ballistic.item.GunItem.reloadCapacity(gun, stats, loaded);
-		return gun.has(ModComponents.RELOADED) ? Math.min(com.ballistic.item.GunItem.magazineSize(gun, stats), capacity) : capacity;
+		return com.ballistic.item.GunItem.reloadCapacity(gun, stats, loaded);
 	}
 
 	public static boolean isReloading(ServerPlayer player) {
@@ -186,7 +182,6 @@ public final class GunReload {
 		}
 		if (player.hasInfiniteMaterials()) {
 			gun.set(ModComponents.AMMO, loaded + need);
-			gun.set(ModComponents.RELOADED, net.minecraft.util.Unit.INSTANCE);
 			return;
 		}
 		Inventory inventory = player.getInventory();
@@ -201,7 +196,6 @@ public final class GunReload {
 		}
 		if (taken > 0) {
 			gun.set(ModComponents.AMMO, loaded + taken);
-			gun.set(ModComponents.RELOADED, net.minecraft.util.Unit.INSTANCE);
 		}
 	}
 }

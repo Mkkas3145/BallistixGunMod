@@ -16,7 +16,12 @@ public final class AirAbsorption {
 	private static final double TEMPERATURE = 293.15;      // 20도
 	private static final double HUMIDITY = 50.0;           // 상대 습도 (%)
 	private static final double PRESSURE = 101.325;        // kPa
-	/** 길 가운데 초목을 지나는 몫, 초목 감쇠를 치는 가장 긴 거리 (블록). */
+	/**
+	 * 음색을 따질 때 한 블록을 몇 미터로 치는가. 게임의 거리는 실제보다 짧게 느껴진다 (100블록이면 이미 먼 곳이다).
+	 * 실제 값(1)으로는 100블록에서 4 kHz 가 6 dB 밖에 안 줄어 가까운 총성과 거의 같게 들린다. 그래서 거리를 늘려서 친다.
+	 */
+	private static final double METRES_PER_BLOCK = 6.0;
+	/** 길 가운데 초목을 지나는 몫, 초목 감쇠를 치는 가장 긴 거리 (미터). */
 	private static final double FOLIAGE_SHARE = 0.35;
 	private static final double FOLIAGE_MAX = 200.0;
 	/** 초목을 지날 때의 감쇠 (dB/m): 옥타브의 중심 주파수와 그 값 (ISO 9613-2 표 A.1). */
@@ -53,8 +58,9 @@ public final class AirAbsorption {
 		return FOLIAGE_DB[FOLIAGE_DB.length - 1];
 	}
 
-	/** 주파수 f 의 소리가 distance(블록 = 미터)를 지나오면서 줄어드는 양 (dB). */
-	public static double loss(double f, double distance) {
+	/** 주파수 f 의 소리가 blocks 블록을 지나오면서 줄어드는 양 (dB). */
+	public static double loss(double f, double blocks) {
+		double distance = blocks * METRES_PER_BLOCK;
 		return air(f) * distance + foliage(f) * FOLIAGE_SHARE * Math.min(distance, FOLIAGE_MAX);
 	}
 }

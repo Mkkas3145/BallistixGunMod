@@ -306,7 +306,7 @@ if __name__ == "__main__":
                     "eject_position": P(RECV_W / 2 - 0.05, 0.5, 22.5)}
     refs.pop("parts", None)
     # 재장전: AKM 과 같다. 탄창을 걸어 돌려 끼우고, 빈 총이었으면 장전손잡이를 당긴다 (ReloadAnim)
-    refs["reload"] = "rack"
+    refs["reload"] = "rack_press"          # 탄창은 SCAR 처럼 곧게 갈고, 빈 총이면 장전손잡이를 당긴다
     # 가장 센 한 발: 뒤로 밀리는 거리는 가장 크게 (FireControl 이 2.1 에서 묶는다), 무겁게 천천히 들렸다 내려온다
     refs["kick"] = 2.1
     refs["muzzle_flip"] = 1.0

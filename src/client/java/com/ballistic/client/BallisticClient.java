@@ -46,17 +46,23 @@ public class BallisticClient implements ClientModInitializer {
 					if (payload.extra()) {
 						return;         // 산탄총의 둘째 알부터: 총성·자세·불빛은 첫 알이 이미 냈다
 					}
-					com.ballistic.client.render.ThirdPersonPose.onShot(payload.shooterId());
-					DistantGunshot.play(context.client(), payload.from(), payload.gun(), payload.suppressed());
-					if (context.client().level != null) {
+					// 소식은 서버의 틱에 묶여 온다. 총성, 쏘는 자세, 불빛은 그 총의 연사 간격에 맞춰 다시 벌려서 낸다 (DistantGunshot)
+					long shot = DistantGunshot.shotNanos(payload.shooterId(), payload.gun());
+					DistantGunshot.play(context.client(), payload.from(), payload.gun(), payload.suppressed(), shot);
+					DistantGunshot.at(shot, () -> {
+						Minecraft client = context.client();
+						if (client.level == null) {
+							return;
+						}
+						com.ballistic.client.render.ThirdPersonPose.onShot(payload.shooterId());
 						// 내 사격의 불빛은 쏘는 순간 이미 켰다
 						// 소음기를 단 총은 불빛이 없다 (쏜 사람이 든 총에 적혀 있다)
-						boolean suppressed = context.client().level.getEntity(payload.shooterId()) instanceof net.minecraft.world.entity.LivingEntity shooter
+						boolean suppressed = client.level.getEntity(payload.shooterId()) instanceof net.minecraft.world.entity.LivingEntity shooter
 								&& com.ballistic.item.GunItem.suppressed(shooter.getMainHandItem());
-						if (!suppressed && (context.client().player == null || context.client().player.getId() != payload.shooterId())) {
-							MuzzleLight.shot(context.client().level, payload.from(), payload.velocity());
+						if (!suppressed && (client.player == null || client.player.getId() != payload.shooterId())) {
+							MuzzleLight.shot(client.level, payload.from(), payload.velocity());
 						}
-					}
+					});
 				});
 		ClientPlayNetworking.registerGlobalReceiver(com.ballistic.gun.PosePayload.TYPE,
 				(payload, context) -> com.ballistic.client.render.ThirdPersonPose.onPose(payload));
@@ -67,6 +73,7 @@ public class BallisticClient implements ClientModInitializer {
 		});
 		// 사격은 프레임마다 실제 시간으로 처리한다 (예광탄 그리기보다 먼저 등록)
 		LevelRenderEvents.COLLECT_SUBMITS.register(context -> FireControl.frame(Minecraft.getInstance()));
+		LevelRenderEvents.COLLECT_SUBMITS.register(context -> DistantGunshot.frame(Minecraft.getInstance()));
 		LevelRenderEvents.COLLECT_SUBMITS.register(com.ballistic.client.render.BulletFlight::submit);
 	}
 }

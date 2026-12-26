@@ -125,7 +125,6 @@ public final class GunFire {
 		}
 		limit.budget -= 1.0F;
 		gun.set(ModComponents.AMMO, loaded - 1);
-		gun.remove(ModComponents.RELOADED);
 		Volley volley = VOLLEYS.computeIfAbsent(player, p -> new Volley());
 		volley.tick = now;
 		volley.count = 1;

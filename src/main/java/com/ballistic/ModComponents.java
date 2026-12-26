@@ -60,14 +60,6 @@ public final class ModComponents {
 			Ballistic.id("compact"), DataComponentType.<net.minecraft.util.Unit>builder()
 					.persistent(net.minecraft.util.Unit.CODEC).networkSynchronized(net.minecraft.util.Unit.STREAM_CODEC).build());
 
-	/**
-	 * 재장전을 마친 뒤 아직 한 발도 쏘지 않았다는 표시. 붙어 있는 동안에는 탄창이 찬 총을 다시 재장전해 약실의 한 발을
-	 * 더 얻을 수 없다. 쏘면 떨어진다.
-	 */
-	public static final DataComponentType<net.minecraft.util.Unit> RELOADED = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
-			Ballistic.id("reloaded"), DataComponentType.<net.minecraft.util.Unit>builder()
-					.persistent(net.minecraft.util.Unit.CODEC).networkSynchronized(net.minecraft.util.Unit.STREAM_CODEC).build());
-
 	private ModComponents() {
 	}
 
