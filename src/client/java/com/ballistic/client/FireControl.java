@@ -352,6 +352,7 @@ public final class FireControl {
 	}
 
 	private static void shoot(Minecraft minecraft, LocalPlayer player, GunStats stats, long now) {
+		SprintState.onShot();
 		RandomSource random = player.getRandom();
 		boolean aiming = AimState.isAiming();
 		float spread = (aiming ? stats.aimSpread() : stats.hipSpread()) * spreadMultiplier();
@@ -450,6 +451,7 @@ public final class FireControl {
 	 * 총과 화면의 움직임도 여기서 싣지 않는다: 연료를 쓰는 박자(초당 10번)에 맞춰 툭툭 실으면 한 발씩 쏘는 것처럼 느껴진다 (pressure 참고).
 	 */
 	private static void spray(LocalPlayer player, long now) {
+		SprintState.onShot();
 		lastShotNanos = now;
 		AmmoState.onShot(now);
 		ClientPlayNetworking.send(new FirePayload(nextShotId++ & 0x3FFFFFFF, 0, AimState.isAiming(), player.getEyePosition(), player.getLookAngle()));

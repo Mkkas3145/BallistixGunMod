@@ -20,6 +20,10 @@ public final class SprintState {
 	/** 이만큼(틱) 넘게 떠 있으면 달리기 자세를 푼다. */
 	private static final int AIR_GRACE_TICKS = 2;
 
+	/** 쏜 뒤 이만큼(틱)은 달릴 수 없다. 방아쇠를 계속 당기고 있으면 놓을 때까지 이어진다. */
+	private static final int FIRE_HOLD_TICKS = 2;
+
+	private static int fireTicks;
 	private static int airTicks;
 	private static float progress;
 	private static float oldProgress;
@@ -33,6 +37,12 @@ public final class SprintState {
 		LocalPlayer player = minecraft.player;
 		boolean holdingGun = player != null && GunRefs.get(player.getMainHandItem()).isPresent();
 		boolean triggerDown = minecraft.gui.screen() == null && minecraft.options.keyAttack.isDown();
+		// 달리기 자세에서 방아쇠를 당겨 총을 들기 시작하는 순간부터 달리기를 막는다. 당기고 있는 동안 유지하고, 놓으면 곧 풀린다
+		if (holdingGun && triggerDown && (progress > 0.0F || fireTicks > 0)) {
+			fireTicks = FIRE_HOLD_TICKS;
+		} else {
+			fireTicks = Math.max(fireTicks - 1, 0);
+		}
 		// 정조준 중이거나 쏘는 중에는 총을 다시 앞으로 든다
 		// 공중에서는 달리기 자세를 풀고(점프 모션이 대신한다) 착지하면 다시 잡는다. 계단처럼 잠깐 뜨는 것은 무시한다
 		boolean inAir = player != null && !player.onGround() && !player.isInWater() && !player.getAbilities().flying;
@@ -65,6 +75,16 @@ public final class SprintState {
 	 */
 	public static boolean readyToFire() {
 		return progress <= FIRE_READY;
+	}
+
+	/** 한 발 쐈다 (화염 방사기는 연료 한 단위). */
+	public static void onShot() {
+		fireTicks = FIRE_HOLD_TICKS;
+	}
+
+	/** 쏘는 중인가. 이동안에는 달릴 수 없다. */
+	public static boolean firing() {
+		return fireTicks > 0;
 	}
 
 	/** 0(평소) ~ 1(달리기 자세), 부드럽게 보간된 값. */
