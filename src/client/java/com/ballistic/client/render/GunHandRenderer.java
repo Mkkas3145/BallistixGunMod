@@ -233,6 +233,35 @@ public final class GunHandRenderer {
 		poseStack.translate(x * aim, y * aim, z * aim);
 	}
 
+	private static Matrix4fc shotView;
+
+	/** 월드에만 적용된 걸음 흔들림까지 포함한 이번 프레임의 행렬. */
+	public static void shotView(Matrix4fc matrix) {
+		shotView = matrix;
+	}
+
+	/** 손과 월드의 투영이 달라도 총구가 같은 화면 좌표에 오도록 월드 공간으로 역투영한다. */
+	private static void launchAtMuzzle(Matrix4f pose, GunRefs refs) {
+		Minecraft mc = Minecraft.getInstance();
+		var camera = mc.gameRenderer.gameRenderState().levelRenderState.cameraRenderState;
+		var target = mc.gameRenderer.mainRenderTarget();
+		if (target.width <= 0 || target.height <= 0 || camera.projectionMatrix == null) return;
+		Matrix4f hand = new Matrix4f(ScopeLens.shaderPack() ? handView : camera.viewRotationMatrix).mul(pose);
+		Vector3f muzzle = hand.transformPosition(new Vector3f(refs.anim().muzzle()).mul(PX));
+		if (!(muzzle.z < -0.05F)) return;
+		Matrix4fc world = shotView != null ? shotView : new Matrix4f(camera.projectionMatrix).mul(camera.viewRotationMatrix);
+		Vector3f offset = muzzleOffset(muzzle, camera.hudFov, target.width, target.height, camera.projectionMatrix, world);
+		FireControl.finishShots(refs, camera.pos.add(offset.x, offset.y, offset.z));
+	}
+
+	static Vector3f muzzleOffset(Vector3f muzzle, float handFov, int width, int height, Matrix4fc projection, Matrix4fc world) {
+		float tan = (float) Math.tan(Math.toRadians(handFov * 0.5));
+		float x = muzzle.x * height / (width * tan);
+		float y = muzzle.y / tan;
+		float z = projection.m22() * muzzle.z + projection.m32();
+		return new Matrix4f(world).invert().transformProject(new Vector3f(x, y, z).div(-muzzle.z));
+	}
+
 	/** poseStack 은 아이템을 그리기 직전 상태(팔 위치·스윙 변환까지 적용된 상태)여야 한다. */
 	public static void submit(PoseStack poseStack, SubmitNodeCollector collector, int lightCoords,
 			AvatarRenderState avatar, HumanoidArm mainArm, GunRefs refs, GunRefs.Hand leftRest) {
@@ -254,6 +283,7 @@ public final class GunHandRenderer {
 
 		// 화면에 그려진 총구의 자리 (눈 기준). 화염 방사기의 불줄기가 여기서 나간다
 		if (refs.anim() != null) {
+			if (FireControl.awaitingMuzzle()) launchAtMuzzle(poseStack.last().pose(), refs);
 			FlameStream.handNozzle(new Matrix4f(handStart).invert().mul(poseStack.last().pose())
 					.transformPosition(new Vector3f(refs.anim().muzzle()).mul(PX)));
 		}

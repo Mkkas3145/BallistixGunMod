@@ -1,7 +1,6 @@
 package com.ballistic.client.render;
 
 import com.ballistic.Ballistic;
-import com.ballistic.client.AimState;
 import com.mojang.blaze3d.buffers.Std140Builder;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -24,14 +23,8 @@ import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.HumanoidArm;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.CollisionContext;
 import org.joml.Matrix4f;
 
 /**
@@ -40,8 +33,7 @@ import org.joml.Matrix4f;
  */
 public final class MuzzleLight {
 	private static final int SLOTS = 3;
-	/** 눈에서 총구까지의 거리, 불빛이 닿는 반경 (블록), 세기. 소총 기준. */
-	private static final double BARREL_REACH = 0.85;
+	/** 불빛이 닿는 반경 (블록), 세기. 소총 기준. */
 	private static final float RADIUS = 5.7F;
 	private static final float POWER = 1.46F;
 	/** 세기 1 일 때 바로 앞의 면이 밝아지는 배율 (원래 밝기에 더해지는 몫). */
@@ -92,35 +84,8 @@ public final class MuzzleLight {
 		}
 	}
 
-	/** 내가 쏜 경우: 들고 있는 총의 총구 자리에서 켠다. */
-	public static void shot(Minecraft minecraft, LivingEntity shooter, float partialTicks) {
-		if (!(shooter.level() instanceof ClientLevel world)) {
-			return;
-		}
-		float aim = AimState.progress(partialTicks);
-		Vec3 eye = shooter.getEyePosition(partialTicks);
-		Vec3 forward = shooter.getViewVector(partialTicks);
-		double hand = shooter.getMainArm() == HumanoidArm.RIGHT ? 1.0 : -1.0;
-		emit(world, eye, forward, hand * Mth.lerp(aim, 0.23, 0.035), Mth.lerp(aim, 0.24, 0.085));
-	}
-
-	/** 다른 사람이 쏜 경우: 눈 위치와 탄이 날아간 방향만 안다. */
-	public static void shot(ClientLevel world, Vec3 eye, Vec3 direction) {
-		if (direction.lengthSqr() > 1.0e-8) {
-			emit(world, eye, direction.normalize(), 0.23, 0.24);
-		}
-	}
-
-	private static void emit(ClientLevel world, Vec3 eye, Vec3 forward, double side, double drop) {
-		Vec3 right = forward.cross(new Vec3(0.0, 1.0, 0.0));
-		right = right.lengthSqr() < 1.0e-6 ? new Vec3(1.0, 0.0, 0.0) : right.normalize();
-		Vec3 center = eye.add(forward.scale(BARREL_REACH)).add(right.scale(side)).add(0.0, -drop, 0.0);
-		// 총구가 벽 속에 들어가면 벽 바로 앞으로 당긴다
-		BlockHitResult wall = world.clip(new ClipContext(eye, center, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
-				CollisionContext.empty()));
-		if (wall.getType() == HitResult.Type.BLOCK) {
-			center = wall.getLocation().add(eye.subtract(center).normalize().scale(0.065));
-		}
+	/** 탄과 동일한 월드 좌표에 불빛을 켠다. */
+	public static void shot(ClientLevel world, Vec3 center) {
 		// 주변이 밝을수록 불빛은 덜 드러난다
 		float ambient = world.getMaxLocalRawBrightness(BlockPos.containing(center)) / 15.0F;
 		float power = POWER * Mth.lerp(ambient, 1.0F, BRIGHT_SCALE);

@@ -43,8 +43,8 @@ import org.joml.Vector4f;
  * 눈이 조준축에서 벗어나면 렌즈 전체가 어두워진다. 조준이 거의 끝난 뒤에만 상을 보여 준다 (그 전의 화면에는 총이 비치므로).
  */
 public final class ScopeLens {
-	/** 유니폼 블록 크기: mat4 + vec4 13개. */
-	private static final int UNIFORM_BYTES = 16 * 4 + 16 * 13;
+	/** 유니폼 블록 크기: mat4 + vec4 14개. */
+	private static final int UNIFORM_BYTES = 16 * 4 + 16 * 14;
 	/** 렌즈를 조준면에서 적어도 이만큼(블록)은 총구 쪽에 둔다. */
 	private static final float MIN_DEPTH = 0.0022F;
 	private static final int RIM_POINTS = 24;
@@ -99,6 +99,9 @@ public final class ScopeLens {
 
 	/** 마지막으로 받은 렌즈 자리에서, 눈이 조준축에서 벗어난 정도 (렌즈 반지름 대비)와 그 시각. */
 	private static float offAxisRatio = Float.MAX_VALUE;
+	private static float eyeBox = 1.0F;
+	/** 모든 배율에 공통으로 적용하는 1080p 기준 주변 흐림 폭. */
+	private static final float BLUR_PIXELS = 2.0F;
 	private static long capturedNanos = Long.MIN_VALUE / 2;
 	/** 눈이 조준축에서 이만큼(렌즈 반지름 대비) 안에 있어야 렌즈 너머가 보인다. 그 밖에서는 렌즈가 어둡다. */
 	private static final float LOOK_THROUGH = 0.85F;
@@ -154,9 +157,17 @@ public final class ScopeLens {
 			PartRefs.Reticle shape, float shapeScale) {
 		captured = true;
 		plain = false;
+		// 2배의 허용 폭을 유지하고 고배율에서도 작은 호흡 흔들림으로 시야가 닫히지 않도록 제한한다.
+		float selected = com.ballistic.client.AimState.scopeMagnification();
+		float power = selected >= 1.0F ? selected : lensMagnification;
+		float width = 1.0F / (float) Math.sqrt(1.0F + 0.3F * Math.max(0.0F, power - 2.0F));
+		long now = System.nanoTime();
+		float dt = (now - capturedNanos) * 1.0E-9F;
+		float blend = dt > 0.15F ? 1.0F : (float) -Math.expm1(-dt / 0.08F);
+		eyeBox += (width - eyeBox) * blend;
 		offAxisRatio = lensRadius > 0.0F
-				? (float) Math.hypot(eyePosition.x() - sightPoint.x(), eyePosition.y() - sightPoint.y()) / lensRadius : Float.MAX_VALUE;
-		capturedNanos = System.nanoTime();
+				? (float) Math.hypot(eyePosition.x() - sightPoint.x(), eyePosition.y() - sightPoint.y()) / (lensRadius * eyeBox) : Float.MAX_VALUE;
+		capturedNanos = now;
 		modelToPose.set(pose);
 		center.set(sightPoint);
 		eye.set(eyePosition);
@@ -269,8 +280,7 @@ public final class ScopeLens {
 		Matrix4f modelToClip = handProjection.getMatrix(new Matrix4f())
 				.mul(shaders ? GunHandRenderer.handView() : camera.viewRotationMatrix).mul(modelToPose);
 		// 상이 보이는 정도: 눈이 조준축에서 벗어날수록 렌즈 전체가 고르게 어두워진다
-		float offAxis = (float) Math.hypot(eye.x() - center.x(), eye.y() - center.y());
-		float visible = 1.0F - smooth((offAxis - radius * 0.3F) / (radius * (LOOK_THROUGH - 0.3F)));
+		float visible = 1.0F - smooth((offAxisRatio - 0.3F) / (LOOK_THROUGH - 0.3F));
 		float aim = com.ballistic.client.AimState.progress(camera.cameraEntityPartialTicks);
 		// 배율이 없는 조준기의 조준선은 조준 중이 아니어도 창 안에 눈이 있으면 보인다
 		float image = plain ? plainAlpha : visible * smooth((aim - AIM_FROM) / (1.0F - AIM_FROM));
@@ -333,6 +343,9 @@ public final class ScopeLens {
 		if (uniforms == null) {
 			uniforms = new DynamicGpuDataStorageMapped<>("BALLISTIC scope lens uniforms", UNIFORM_BYTES, GpuBuffer.USAGE_UNIFORM, 2);
 		}
+		// 렌즈에 눈을 맞추는 동안만 주변을 흐린다. 조준선과 렌즈 안쪽은 원본에서 읽는다.
+		float focus = plain ? 0.0F : visible * smooth((aim - 0.55F) / 0.45F);
+		float blur = focus * BLUR_PIXELS * Math.clamp(target.height / 1080.0F, 0.6F, 2.0F);
 		float boundsLeft = left, boundsRight = right, boundsBottom = bottom, boundsTop = top;
 		try (var pass = device.createCommandEncoder().createRenderPass(() -> "BALLISTIC scope lens", RenderPassLayouts.COLOR_ONLY,
 				target.getColorTextureView())) {
@@ -340,7 +353,8 @@ public final class ScopeLens {
 			pass.setUniform("Scene", scene.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
 			var data = uniforms.writeData(buffer -> Std140Builder.intoBuffer(buffer)
 					.putMat4f(clipToModel)
-					.putVec4(boundsLeft, boundsBottom, boundsRight, boundsTop)
+					.putVec4(blur > 0 ? -1 : boundsLeft, blur > 0 ? -1 : boundsBottom,
+							blur > 0 ? 1 : boundsRight, blur > 0 ? 1 : boundsTop)
 					.putVec4(mark(17), mark(18), mark(15), mark(16))
 					.putVec4(center.x(), center.y(), lensZ, radius)
 					.putVec4(eye.x(), eye.y(), axisX, axisY)
@@ -355,7 +369,8 @@ public final class ScopeLens {
 					.putVec4(reticle == null ? 1.0F : reticle.color().x(), reticle == null ? 0.0F : reticle.color().y(),
 							reticle == null ? 0.0F : reticle.color().z(), mark(22))
 					.putVec4(reticle == null ? 1.0F : reticle.litColor().x(), reticle == null ? 0.0F : reticle.litColor().y(),
-							reticle == null ? 0.0F : reticle.litColor().z(), plainFlag));
+							reticle == null ? 0.0F : reticle.litColor().z(), plainFlag)
+					.putVec4(blur / target.width, blur / target.height, plain ? 1.0F : 1.0F / eyeBox, 0.0F));
 			// (ViewportDepth 는 조준선에 쓴다: 좌우 눈금의 간격·높이, 위쪽 눈금 끝, 세로선 시작 자리)
 			pass.setUniform("LensUniforms", data);
 			pass.draw(6, 1, 0, 0);

@@ -83,6 +83,15 @@ public final class Ballistics {
 		return Vec3.directionFromRotation(pitch - (float) zeroAngle(speed, drag), yaw);
 	}
 
+	/** 총구가 엄폐물 안으로 들어갔을 때 그 앞에서 출발하도록 한다. */
+	public static Vec3 clearMuzzle(Level level, Vec3 eye, Vec3 muzzle) {
+		BlockHitResult wall = level.clip(new ClipContext(eye, muzzle, ClipContext.Block.COLLIDER,
+				ClipContext.Fluid.NONE, CollisionContext.empty()));
+		if (wall.getType() == HitResult.Type.MISS) return muzzle;
+		double reach = Math.max(0.0, eye.distanceTo(wall.getLocation()) - 0.025);
+		return eye.add(muzzle.subtract(eye).normalize().scale(reach));
+	}
+
 	/** 한 토막만큼 속도와 시간을 진행시키고, 그 끝의 위치를 돌려준다 (위치는 아직 옮기지 않는다. 맞았는지 본 뒤에 옮긴다). */
 	public static Vec3 advance(Bullet bullet) {
 		double speed = bullet.velocity.length();

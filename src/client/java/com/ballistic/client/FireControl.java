@@ -4,6 +4,12 @@ import com.ballistic.ModSounds;
 import com.ballistic.client.impact.BlockImpactEffects;
 import com.ballistic.client.render.GunAnim;
 import com.ballistic.client.render.MuzzleLight;
+import com.ballistic.client.render.GunRefs;
+import com.ballistic.gun.Ballistics;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.world.entity.HumanoidArm;
+import org.jspecify.annotations.Nullable;
 import com.ballistic.gun.FirePayload;
 import com.ballistic.gun.GunFire;
 import com.ballistic.gun.GunStats;
@@ -192,6 +198,8 @@ public final class FireControl {
 
 	/** 월드를 그리는 매 프레임 호출. */
 	public static void frame(Minecraft minecraft) {
+		// 렌더러 교체 모드가 직전 프레임의 손과 종료 콜백을 모두 생략한 경우.
+		finishShots(null, null);
 		long now = System.nanoTime();
 		long sinceLastFrame = now - lastFrameNanos;
 		float dt = Math.clamp(sinceLastFrame / 1.0E9F, 0.0F, 0.1F);
@@ -351,6 +359,43 @@ public final class FireControl {
 		return Math.min(stanceSpread + bloom, GunStats.MAX_SPREAD_MULTIPLIER) * parts;
 	}
 
+	private record PendingShot(LocalPlayer player, @Nullable GunRefs gun, GunStats stats, int id, int pellet,
+			boolean aiming, boolean suppressed, Vec3 eye, Vec3 direction) {}
+	private static final List<PendingShot> PENDING = new ArrayList<>();
+
+	public static boolean awaitingMuzzle() {
+		return !PENDING.isEmpty();
+	}
+
+	/** 현재 프레임에 그려진 총구로 발사한다. 3인칭이나 손이 숨겨졌을 때는 손 방향으로 위치를 추정한다. */
+	public static void finishShots(@Nullable GunRefs rendered, @Nullable Vec3 muzzle) {
+		if (PENDING.isEmpty()) return;
+		Minecraft mc = Minecraft.getInstance();
+		Vec3 from = null;
+		for (PendingShot shot : PENDING) {
+			LocalPlayer player = shot.player;
+			if (mc.player != player || mc.level == null || player.level() != mc.level || !player.isAlive()) continue;
+			if (shot.pellet == 0 || from == null) {
+				Vec3 point = muzzle;
+				if (point == null || shot.gun != rendered || !mc.options.getCameraType().isFirstPerson()
+						|| !(point.distanceToSqr(shot.eye) < 9.0)) {
+					Vec3 forward = player.getLookAngle();
+					Vec3 right = Vec3.directionFromRotation(0.0F, player.getYRot() + 90.0F);
+					double side = (player.getMainArm() == HumanoidArm.LEFT ? -1 : 1) * (shot.aiming ? 0.035 : 0.20);
+					point = shot.eye.add(forward.scale(0.75)).add(right.scale(side)).add(0, shot.aiming ? -0.07 : -0.20, 0);
+				}
+				from = Ballistics.clearMuzzle(mc.level, shot.eye, point);
+				if (!shot.suppressed) MuzzleLight.shot(mc.level, from);
+			}
+			// 기존 조준선의 영점 거리에서 만나게 한다. 근거리에서는 총구와 조준선 사이의 차이가 남는다.
+			Vec3 direction = shot.eye.add(shot.direction.scale(Ballistics.ZERO_DISTANCE)).subtract(from).normalize();
+			ClientPlayNetworking.send(new FirePayload(shot.id, shot.pellet, shot.aiming, from, direction));
+			com.ballistic.client.render.BulletFlight.spawn(mc, player.getId(), shot.id, from,
+					direction.scale(shot.stats.muzzleVelocity()), shot.stats.drag());
+		}
+		PENDING.clear();
+	}
+
 	private static void shoot(Minecraft minecraft, LocalPlayer player, GunStats stats, long now) {
 		SprintState.onShot();
 		RandomSource random = player.getRandom();
@@ -369,13 +414,10 @@ public final class FireControl {
 				SoundSource.PLAYERS, 1.0F, 0.97F + random.nextFloat() * 0.06F, false);
 		GunAnim.onShot(random);
 		com.ballistic.client.render.ThirdPersonPose.onShot(player.getId());
-		// 소음기는 총구 화염을 가리므로 주변을 밝히는 불빛도 없다
-		if (!suppressed) {
-			MuzzleLight.shot(minecraft, player, minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false));
-		}
-		// 탄은 눈에서 조준선보다 영점만큼 위로 떠난다. 여기서 날리고(BulletFlight), 무엇에 맞는지도 이 화면이 정한다.
-		// 서버에는 떠난 자리와 방향을 알려서 기록하게 한다 (맞았다는 보고를 그것으로 검증한다)
-		Vec3 from = player.getEyePosition();
+		// 발사 입력 때의 조준 방향과 탄퍼짐을 저장하고 이 프레임의 손 자세가 정해지면 발사한다.
+		float partial = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+		Vec3 eye = player.getEyePosition(partial);
+		GunRefs gun = GunRefs.get(player.getMainHandItem()).orElse(null);
 		// 산탄총은 한 번에 여러 알이 나간다: 알마다 따로 퍼지고, 따로 날아가 따로 맞는다
 		int pellets = GunStats.pellets(player.getMainHandItem().getItem());
 		for (int pellet = 0; pellet < pellets; pellet++) {
@@ -384,9 +426,7 @@ public final class FireControl {
 			Vec3 direction = com.ballistic.gun.Ballistics.launchDirection(player.getXRot() + spreadPitch, player.getYRot() + spreadYaw,
 					stats.muzzleVelocity(), stats.drag());
 			int shotId = nextShotId++ & 0x3FFFFFFF;
-			ClientPlayNetworking.send(new FirePayload(shotId, pellet, aiming, from, direction));
-			com.ballistic.client.render.BulletFlight.spawn(minecraft, player.getId(), shotId, from,
-					direction.scale(stats.muzzleVelocity()), stats.drag());
+			PENDING.add(new PendingShot(player, gun, stats, shotId, pellet, aiming, suppressed, eye, direction));
 		}
 
 		// 시점 반동: 위로, 좌우로 조금
@@ -407,7 +447,7 @@ public final class FireControl {
 		BACK.pending += KICK_BACK * back;
 		float heavy = 1.0F;
 		// 손으로만 쥐는 총(권총)은 총구가 더 크게 들린다 (gun/<총>.json 의 muzzle_flip). 조준점이 튀는 양(반동 수치)과는 별개다
-		com.ballistic.client.render.GunRefs flipRefs = com.ballistic.client.render.GunRefs.get(player.getMainHandItem()).orElse(null);
+		GunRefs flipRefs = gun;
 		float flip = flipRefs == null ? 1.0F : flipRefs.muzzleFlip();
 		// 한 발이 묵직한 총 (gun/<총>.json 의 kick): 총이 더 세게 밀리고, 화면도 더 크게 차인다
 		heavy = flipRefs == null ? 1.0F : flipRefs.kick();

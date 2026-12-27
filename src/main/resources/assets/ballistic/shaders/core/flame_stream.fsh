@@ -1,16 +1,15 @@
 #version 330
 #extension GL_ARB_separate_shader_objects : require
 
-// 화염 방사기의 불줄기. 마디(Nodes)를 이은 굵어지는 관 속을 시선 방향으로 조금씩 나아가며, 그 자리의 불과 연기를 더해 간다.
-// 불의 무늬는 "그 불이 분사구를 떠난 시각"에 묶여 있다: 한번 생긴 불덩이는 제 모양을 지닌 채 줄기를 따라 흘러가며 부풀고,
-// 식으면서 붉어지다가 검은 연기가 된다. 장면의 깊이를 읽어서 벽 뒤는 그리지 않는다.
+// 월드에 남는 연기를 먼저 그리고 그 위에 흐르는 불줄기를 합성한다.
+// 두 볼륨 모두 장면 깊이에서 멈춘다. 불의 난류는 프레임마다 보간한 이동량을 따라 흐른다.
 layout(std140) uniform FlameUniforms {
     mat4 InverseViewProjection;
     vec4 ClipBounds;
     vec4 ViewportDepth;
     vec4 StreamInfo;    // 마디 수, 가장 가까운 거리, 가장 먼 거리, 주변의 밝기 (0~1)
-    vec4 StreamLook;    // 시각 (초), 쓰지 않음 x3
-    vec4 Nodes[40];     // 마디마다 둘: (자리 xyz, 굵기), (나이 0~1, 떠난 시각, 다음 마디와 이어졌는가 + 2 x 면에 붙었는가, 씨앗)
+    vec4 StreamLook;    // 시각 (초), 월드 무늬를 위한 카메라 상대 위치
+    vec4 Nodes[40];     // 마디마다 둘: (자리 xyz, 굵기), (나이 0~1, 떠난 시각, 다음 마디와 이어졌는가 + 2 x 면에 붙었는가, 씨앗). 연기는 플래그 4.
 };
 
 uniform sampler2D SceneDepth;
@@ -46,14 +45,13 @@ float noise(vec3 p) {
 }
 
 // 줄기에서 가장 가까운 자리. 돌려주는 값: 겉면까지의 거리 (안쪽이 -).
-// off = 줄기의 축에서 벗어난 벡터, info = (굵기, 나이, 떠난 시각, 면에 붙은 정도), seed = 씨앗
-float nearest(vec3 p, out vec3 off, out vec4 info, out float seed) {
+// off = 줄기의 축에서 벗어난 벡터, info = (굵기, 나이, 면에 붙은 정도)
+float nearest(vec3 p, out vec3 off, out vec3 info) {
     int count = int(StreamInfo.x);
     float best = 1.0e9;
     float bestDistance = 1.0e9;
     off = vec3(0.0);
-    info = vec4(1.0, 1.0, 0.0, 0.0);
-    seed = 0.0;
+    info = vec3(1.0, 1.0, 0.0);
     for (int i = 0; i < count; ++i) {
         vec4 a = Nodes[2 * i];
         vec4 am = Nodes[2 * i + 1];
@@ -68,21 +66,87 @@ float nearest(vec3 p, out vec3 off, out vec4 info, out float seed) {
         float d = length(away);
         float rho = d / radius;
         bestDistance = min(bestDistance, d - radius * REACH);
-        // 겹친 곳에서는 젊은 불이 앞선다 (오래된 큰 연기 덩이가 그 속의 새 불을 덮지 않게)
-        float score = rho * (0.7 + 0.6 * mix(am.x, bm.x, h));
-        if (score < best) {
-            best = score;
+        if (rho < best) {
+            best = rho;
             off = away;
-            info = vec4(radius, mix(am.x, bm.x, h), mix(am.y, bm.y, h), mix(step(1.5, flags), step(1.5, bm.z), h));
-            seed = mix(am.w, bm.w, h);
+            info = vec3(radius, mix(am.x, bm.x, h), mix(step(1.5, flags), step(1.5, bm.z), h));
         }
     }
     return bestDistance;
 }
 
+// 구름 사이의 겹침은 부드럽게 합치고, 밀도 무늬는 모든 구름이 공유한다.
+vec4 smokeColumn(vec3 origin, vec3 ray, float t, float end, float jitter) {
+    vec3 sum = vec3(0.0);
+    float through = 1.0;
+    float time = StreamLook.x;
+    for (int k = 0; k < 64 && t < end && through > 0.015; ++k) {
+        vec3 p = origin + ray * t;
+        float gap = 1000.0, fill = 0.0, warm = 0.0;
+        for (int j = 0; j < int(StreamInfo.x); ++j) {
+            vec4 ball = Nodes[j * 2];
+            float age = Nodes[j * 2 + 1].x;
+            float d = length(p - ball.xyz);
+            gap = min(gap, d - 1.45 * ball.w);
+            float fade = smoothstep(0.0, 0.18, age) * (1.0 - smoothstep(0.56, 1.0, age));
+            float weight = fade * (1.0 - smoothstep(0.12, 1.45, d / ball.w));
+            fill += weight;
+            warm = max(warm, weight * (1.0 - smoothstep(0.08, 0.45, age)));
+        }
+        if (gap > 0.0) {
+            t += max(0.08, gap * 0.96);
+            continue;
+        }
+        float stride = min(0.19, end - t);
+        if (fill > 0.005) {
+            vec3 q = p + StreamLook.yzw + ray * (stride * (0.3 + jitter * 0.4)) - vec3(0.0, time * 3.1, 0.0);
+            float swell = noise(q * 1.15);
+            float roll = noise(q * 2.6 + swell * 1.8 + vec3(0, time * 0.57, 0));
+            float grain = noise(q * 6.8 + roll);
+            float cloud = swell * 0.51 + roll * 0.33 + grain * 0.16;
+            float density = smoothstep(0.40, 0.86, cloud + min(fill, 1.4) * 0.34) * min(1.0, fill * 2.5);
+            float a = 1.0 - exp(-density * stride * 2.45);
+            vec3 ash = mix(vec3(0.205, 0.21, 0.23), vec3(0.052, 0.046, 0.05), cloud);
+            ash *= (0.27 + 0.73 * StreamInfo.w) * (1.0 - 0.45 * density);
+            ash += vec3(0.59, 0.13, 0.024) * warm * (1.15 - cloud);
+            sum += through * a * ash;
+            through *= 1.0 - a;
+        }
+        t += stride;
+    }
+    return vec4(sum, 1.0 - through);
+}
+
+// 가는 심지는 볼륨 표본 사이에 놓이거나 한 픽셀보다 작아도 이어져야 한다.
+// 실제로 연결된 마디만 시선에 수직인 평면에 투영해서 가장 가까운 점을 찾는다.
+float wickCoverage(vec3 origin, vec3 ray, float end, float pixelAngle) {
+    float coverage = 0.0;
+    for (int i = 0; i + 1 < int(StreamInfo.x); ++i) {
+        vec4 meta = Nodes[2 * i + 1];
+        if (meta.x >= 0.64) break;
+        if (mod(meta.z, 2.0) < 0.5) continue;
+        vec4 a = Nodes[2 * i];
+        vec4 b = Nodes[2 * i + 2];
+        vec3 delta = b.xyz - a.xyz;
+        vec3 side = delta - ray * dot(delta, ray);
+        float h = clamp(dot(origin - a.xyz, side) / max(dot(side, side), 1.0e-9), 0.0, 1.0);
+        vec3 point = a.xyz - origin + delta * h;
+        float along = dot(point, ray);
+        if (along <= 0.0 || along >= end) continue;
+        float age = mix(meta.x, Nodes[2 * i + 3].x, h);
+        float pixel = max(pixelAngle * along, 0.0001);
+        float halfWidth = max(0.15 * mix(a.w, b.w, h), 0.70 * pixel);
+        float dist = length(point - ray * along);
+        float line = 1.0 - smoothstep(halfWidth - 0.55 * pixel, halfWidth + 0.55 * pixel, dist);
+        coverage = max(coverage, line * (1.0 - smoothstep(0.27, 0.64, age)));
+    }
+    return coverage;
+}
+
 void main() {
     vec3 origin = unproject(screenNdc, 0.0);
     vec3 ray = normalize(unproject(screenNdc, 0.98) - origin);
+    float pixelAngle = max(length(dFdx(ray)), length(dFdy(ray)));
     float end = StreamInfo.z;
     float depth = 1.0 - texelFetch(SceneDepth, ivec2(gl_FragCoord.xy), 0).r;
     if (depth < 1.0) end = min(end, dot(unproject(screenNdc, depth) - origin, ray));
@@ -91,8 +155,10 @@ void main() {
     float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
     float t = max(StreamInfo.y, 0.0) + 0.02;
     float time = StreamLook.x;
-    float light = StreamInfo.w;
-
+    if (Nodes[1].z > 3.5) {
+        fragColor = smokeColumn(origin, ray, t, end, jitter);
+        return;
+    }
     float transmittance = 1.0;
     vec3 color = vec3(0.0);
     vec3 glow = vec3(0.0);
@@ -101,89 +167,71 @@ void main() {
         if (t >= end) break;
         vec3 p = origin + ray * t;
         vec3 off;
-        vec4 info;
-        float seed;
-        float outside = nearest(p, off, info, seed);
+        vec3 info;
+        float outside = nearest(p, off, info);
         if (outside > 0.0) {
             t += max(outside * 0.95, 0.05);
             continue;
         }
         float radius = info.x;
         float age = info.y;
-        float tau = info.z;
-        float landed = info.w;
-        float stepSize = clamp(radius * 0.34, 0.035, 0.34);
+        float landed = info.z;
+        float stepSize = clamp(radius * 0.20, 0.016, 0.19);
         if (first) {
             // 줄기에 처음 들어선 자리에서만 흩는다 (빈 곳을 건너뛰는 걸음까지 흩으면 가장자리가 거칠어진다)
-            t += stepSize * jitter;
+            t += stepSize * (0.3 + jitter * 0.4);
             first = false;
             continue;
         }
         stepSize = min(stepSize, end - t);
 
-        // ---- 무늬: 단면에서의 자리(굵기로 나눈 것)와 떠난 시각으로 읽는다. 그래서 불덩이가 줄기를 따라 흘러가며 같이 부푼다
+        // 중심은 가늘게 유지하고 외곽은 위쪽으로 더 길게 말려 올라간다.
         vec3 q = off / radius;
+        float expansion = smoothstep(0.035, 0.34, age);
         float rho = length(q);
-        // 타오를수록 불꽃의 혀가 위로 핥아 올라간다
-        vec3 lick = vec3(0.0, -(age * 3.2 + time * 0.9), 0.0);
-        // (떠난 시각을 따라 무늬가 바뀌는 빠르기는 단면에서의 굵기와 비슷하게 맞춘다. 훨씬 빠르면 줄기가 원판을 겹쳐 놓은 것처럼 보인다)
-        float billow = noise(q * 1.25 + lick + vec3(0.37, 0.21, 0.91) * tau * 2.6);
-        float curl = noise(q * 2.9 + lick * 1.7 + vec3(-0.62, 0.33, 0.55) * tau * 6.5);
-        float fine = noise(q * 6.3 + lick * 2.6 + vec3(0.48, -0.71, 0.29) * tau * 13.0);
-        float turbulence = 0.56 * billow + 0.30 * curl + 0.14 * fine;
-        // 분사구 가까이는 불이 훨씬 빠르게 지나가므로 같은 빠르기의 무늬는 길게 늘어져 밋밋한 띠가 된다.
-        // 그래서 젊은 쪽에는 떠난 시각을 따라 훨씬 촘촘히 바뀌는 무늬를 쓰고, 나이가 들면서 위의 느린 무늬로 넘어간다
-        float young = 1.0 - smoothstep(0.04, 0.34, age);
-        if (young > 0.0) {
-            float gust = noise(q * 1.5 + vec3(0.37, 0.21, 0.91) * tau * 30.0);
-            float streak = noise(q * 3.4 + vec3(-0.62, 0.33, 0.55) * tau * 64.0);
-            fine = mix(fine, noise(q * 6.0 + vec3(0.48, -0.71, 0.29) * tau * 120.0), young);
-            turbulence = mix(turbulence, 0.5 * gust + 0.32 * streak + 0.18 * fine, young);
-        }
+        vec3 shape = q;
+        shape.y *= q.y > 0.0 ? 0.76 : 1.29;
+        float width = mix(0.29, 0.88, expansion) + 0.13 * landed;
 
-        // 가장자리는 나이가 들수록 깊게 파이고 멀리 뻗는다 (분사구 앞은 곧은 줄기, 멀리서는 뭉게뭉게)
-        float ragged = mix(0.5, 1.2, smoothstep(0.0, 0.5, age));
-        float edge = rho + (turbulence - 0.5) * ragged * 2.0;
-        float density = (1.0 - smoothstep(0.62, 1.08, edge)) * (1.0 - smoothstep(1.2, REACH, rho));
-        if (density <= 0.001) {
-            // 불이 없는 겉 테두리: 성큼 지나간다 (줄기를 따라 비스듬히 보는 시선은 여기를 오래 지난다)
-            t += stepSize * 2.5;
+        // 축을 따라 이동하는 큰 소용돌이와 그 표면을 타는 작은 불꽃.
+        vec3 world = p + StreamLook.yzw;
+        vec3 drift = vec3(0, 1.35, 0);
+        vec3 flow = world - drift * time;
+        float roll = noise(flow * 1.85);
+        float fold = noise(flow * 4.2 + vec3(roll * 2.0, -time, -roll));
+        float lace = noise(flow * 10.8 + fold * 1.6 - vec3(0.0, time * 1.8, 0.0));
+        float detail = noise(flow * 24.0 + lace * 1.3);
+        float turbulence = 0.51 * roll + 0.27 * fold + 0.15 * lace + 0.07 * detail;
+        float edge = length(shape) / width + (turbulence - 0.5) * 2.65;
+        float envelope = 1.0 - smoothstep(1.21, REACH, rho);
+        float fuel = 1.0 - smoothstep(0.54, 0.84, age + (fold - 0.5) * 0.20 - landed * 0.09);
+        float flame = (1.0 - smoothstep(0.78, 1.07, edge)) * envelope * fuel;
+        float core = (1.0 - smoothstep(0.055, 0.24, rho)) * (1.0 - smoothstep(0.24, 0.61, age));
+        float density = max(core, flame);
+        if (density < 0.001) {
+            t += stepSize * 1.4;
             continue;
         }
-
-        // ---- 타고 있는 정도: 가운데와 젊은 쪽이 오래 탄다. 다 타면 연기가 된다
-        float burnt = age + (turbulence - 0.5) * 0.7 + rho * 0.10 - landed * 0.16;
-        float burning = 1.0 - smoothstep(0.46, 0.78, burnt);
-        // 온도: 가운데가 뜨겁고, 나이가 들수록 식는다. 분사구 바로 앞은 온통 뜨겁다
-        float heat = clamp(1.0 - 0.62 * edge + 0.7 * (fine - 0.5) + 0.6 * (turbulence - 0.5) - 0.28 * smoothstep(0.08, 0.7, age) + 0.22 * landed, 0.0, 1.0);
-        heat = max(heat, (1.0 - smoothstep(0.0, 0.09, age)) * (1.0 - 0.6 * rho)) * burning;
-
-        vec3 fire = mix(vec3(0.96, 0.22, 0.02), vec3(1.0, 0.48, 0.06), smoothstep(0.06, 0.36, heat));
-        fire = mix(fire, vec3(1.0, 0.72, 0.20), smoothstep(0.36, 0.68, heat));
-        fire = mix(fire, vec3(1.0, 0.93, 0.62), smoothstep(0.68, 1.0, heat));
-        float brightness = burning * (0.9 + 1.9 * heat * heat);
-
-        // 연기: 다 탄 자리. 끝으로 갈수록 흩어져 사라진다. 그 자리의 밝기만큼만 보인다 (불 가까이에서는 불빛을 받는다)
-        // 연기는 불보다 성기다: 무늬의 짙은 곳에만 남아서 덩어리가 아니라 가닥으로 흩어진다
-        float fading = (1.0 - smoothstep(0.78, 1.0, age)) * smoothstep(0.38, 0.62, turbulence);
-        vec3 smoke = vec3(0.075, 0.068, 0.062) * (0.35 + 0.65 * light) + vec3(0.30, 0.10, 0.02) * (1.0 - smoothstep(0.5, 0.8, burnt));
-
-        // 불빛을 가리는 정도: 굵기에 맞춰서, 굵은 불덩이나 가는 줄기나 가운데를 지나면 비슷하게 짙다
-        float thickness = density * (burning * 1.5 + (1.0 - burning) * 0.9 * fading) / radius;
-        float alpha = 1.0 - exp(-thickness * stepSize);
-        color += transmittance * alpha * mix(smoke, fire * brightness, burning);
-        // 번지는 빛: 가리지 않고 더해지는 몫 (뜨거운 속이 겉을 뚫고 비친다)
-        glow += transmittance * fire * (density * burning * heat * heat) * (stepSize / radius) * 0.6;
+        float heat = clamp(1.05 - 0.73 * edge - 0.30 * max(q.y, 0.0)
+                + 0.57 * (lace - 0.5) + 0.38 * (detail - 0.5) - 0.28 * age, 0.0, 1.0);
+        heat = max(heat, core);
+        vec3 fire = mix(vec3(0.76, 0.044, 0.005), vec3(1.0, 0.36, 0.008), smoothstep(0.02, 0.36, heat));
+        fire = mix(fire, vec3(1.0, 0.83, 0.055), smoothstep(0.32, 0.66, heat));
+        fire = mix(fire, vec3(1.0, 0.98, 0.83), smoothstep(0.60, 0.96, heat));
+        float mass = density * stepSize / radius;
+        float alpha = 1.0 - exp(-mass * (1.8 + core * 4.0));
+        color += transmittance * alpha * fire * (0.86 + 1.35 * heat);
+        glow += transmittance * fire * mass * (heat * heat * 2.2 + 3.2 * core);
         transmittance *= 1.0 - alpha;
-        if (transmittance < 0.02) break;
+        if (transmittance < 0.012) break;
         t += stepSize;
     }
-
     float alpha = 1.0 - transmittance;
+    float wick = transmittance > 0.02 ? wickCoverage(origin, ray, end, pixelAngle) : 0.0;
+    if (alpha + wick < 0.002) discard;
     vec3 lit = color + glow;
-    if (alpha < 0.002 && max(lit.r, max(lit.g, lit.b)) < 0.002) discard;
-    // 밝은 속은 흰빛으로 타 들어가게 눌러 담는다 (그냥 자르면 넓은 면이 한 색으로 뭉친다)
-    lit = 1.0 - exp(-lit * 1.75);
-    // 결과 = 불빛 + 원래 색 x (1 - 가린 정도)
-    fragColor = vec4(lit, alpha);
+    vec3 flameColor = 1.0 - exp(-lit * 1.72);
+    // 빈 부분만 채워 기존 불꽃의 밝기와 색을 보존한다.
+    float fill = max(wick - alpha, 0.0);
+    fragColor = vec4(min(flameColor + fill * vec3(1.0, 0.95, 0.72), vec3(1.0)), alpha + fill);
 }

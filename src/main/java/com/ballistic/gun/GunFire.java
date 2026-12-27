@@ -148,7 +148,7 @@ public final class GunFire {
 	private static void launch(ServerPlayer player, ServerLevel level, ItemStack gun, GunStats stats, FirePayload shot, long now, boolean extra) {
 		// 떠난 자리와 방향은 쏜 사람의 화면 것을 쓴다. 다만 서버가 아는 눈 위치·시선에서 너무 벗어나면 서버의 값으로 바꾼다
 		Vec3 eye = player.getEyePosition();
-		Vec3 from = finite(shot.origin()) && shot.origin().distanceToSqr(eye) <= ORIGIN_SLACK * ORIGIN_SLACK ? shot.origin() : eye;
+		Vec3 from = finite(shot.origin()) && shot.origin().distanceToSqr(eye) <= ORIGIN_SLACK * ORIGIN_SLACK ? Ballistics.clearMuzzle(level, eye, shot.origin()) : eye;
 		Vec3 look = player.getLookAngle();
 		Vec3 direction = finite(shot.direction()) && shot.direction().lengthSqr() > 1.0E-6 ? shot.direction().normalize() : look;
 		if (direction.dot(look) < DIRECTION_SLACK_COS) {

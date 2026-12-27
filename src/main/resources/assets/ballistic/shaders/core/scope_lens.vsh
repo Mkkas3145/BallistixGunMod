@@ -1,7 +1,7 @@
 #version 330
 #extension GL_ARB_separate_shader_objects : require
 
-// 스코프 렌즈가 화면에서 차지하는 사각형만 그린다.
+// 주변 흐림이 켜지면 화면 전체, 그 밖에는 렌즈가 차지하는 사각형만 그린다.
 layout(std140) uniform LensUniforms {
     mat4 ClipToModel;
     vec4 ClipBounds;
@@ -17,6 +17,7 @@ layout(std140) uniform LensUniforms {
     vec4 ReticleE;
     vec4 ReticleColor;
     vec4 ReticleLit;
+    vec4 Focus;
 };
 
 layout(location = 0) out vec2 screenNdc;

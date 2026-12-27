@@ -69,7 +69,7 @@ public class BallisticClient implements ClientModInitializer {
 						boolean suppressed = client.level.getEntity(payload.shooterId()) instanceof net.minecraft.world.entity.LivingEntity shooter
 								&& com.ballistic.item.GunItem.suppressed(shooter.getMainHandItem());
 						if (!suppressed && (client.player == null || client.player.getId() != payload.shooterId())) {
-							MuzzleLight.shot(client.level, payload.from(), payload.velocity());
+							MuzzleLight.shot(client.level, payload.from());
 						}
 					});
 				});

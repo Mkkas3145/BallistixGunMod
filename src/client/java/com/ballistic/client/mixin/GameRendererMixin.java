@@ -20,12 +20,22 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(GameRenderer.class)
 public class GameRendererMixin {
+	/** 손을 그리지 않는 프레임에도 발사 입력을 잃지 않는다. */
+	@Inject(method = "renderLevel", at = @At("RETURN"))
+	private void ballistic$finishShots(CallbackInfo ci) {
+		com.ballistic.client.FireControl.finishShots(null, null);
+		com.ballistic.client.render.GunHandRenderer.shotView(null);
+	}
+
 	/** 월드를 다 그린 뒤, 손을 그리기 전에 피 안개를 그린다 (월드의 깊이를 읽어 벽 뒤는 가려지게 한다). */
 	@Inject(method = "renderLevel", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/renderer/GameRenderer;render3dHud(Lnet/minecraft/client/renderer/state/level/CameraRenderState;Lnet/minecraft/client/renderer/state/level/PlayerRenderState;Lnet/minecraft/client/renderer/state/OptionsRenderState;Z)V"))
 	private void ballistic$renderBloodMist(CallbackInfo ci, @Local(ordinal = 0) Matrix4f projection) {
 		CameraRenderState camera = ((GameRenderer) (Object) this).gameRenderState().levelRenderState.cameraRenderState;
 		Matrix4f viewProjection = new Matrix4f(projection).mul(camera.viewRotationMatrix);
+		if (com.ballistic.client.FireControl.awaitingMuzzle()) {
+			com.ballistic.client.render.GunHandRenderer.shotView(viewProjection);
+		}
 		// 불빛을 먼저: 안개는 자기 자리의 밝기로 따로 그려진다
 		MuzzleLight.render(camera, viewProjection);
 		BloodMist.render(camera, viewProjection);

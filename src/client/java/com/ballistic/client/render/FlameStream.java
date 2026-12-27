@@ -89,7 +89,16 @@ public final class FlameStream {
 	private static final Vector3f handNozzle = new Vector3f();
 	private static long handNozzleNanos;
 
+	// 연기는 불줄기에서 떨어져 나온 뒤에도 독립적으로 떠오른다. 판정에는 쓰지 않는다.
+	private record Smoke(Vec3 origin, long born, float seed, float width) {}
+	private static final int SMOKE_TICKS = 30;
+
 	private static final class Stream {
+		final List<Smoke> smoke = new ArrayList<>();
+		Vec3 anchor;
+		Vec3 flow = Vec3.ZERO;
+		Vec3 previousFlow = Vec3.ZERO;
+		Vec3 flowStep = Vec3.ZERO;
 		final int entityId;
 		/** 오래된 것이 앞. */
 		final List<FlamePuff> puffs = new ArrayList<>();
@@ -158,6 +167,7 @@ public final class FlameStream {
 			// 방아쇠를 놓은 틱에도 마디를 하나 더 낸다: 분사구와 마지막 마디 사이에 있던 불이 끊기지 않고 흘러 나간다
 			if (entity != null && (spraying || stream.attached)) {
 				Vec3[] aim = aim(minecraft, entity, 1.0F);
+				stream.flowStep = aim[1].normalize().scale(0.30);
 				FlamePuff puff = new FlamePuff(aim[0], aim[1], entity.getKnownMovement(), level.getRandom().nextFloat(), stream.attached);
 				puff.born = now;
 				stream.puffs.add(puff);
@@ -170,7 +180,16 @@ public final class FlameStream {
 				stream.attached = false;
 			}
 			stream.puffs.removeIf(puff -> !puff.step(level));
-			if (stream.puffs.isEmpty() && !stream.attached) {
+			// 방향 전환 때 무늬가 순간이동하지 않도록 매 틱 이동량을 누적한다.
+			stream.previousFlow = stream.flow;
+			stream.flow = stream.flow.add(stream.flowStep);
+			stream.smoke.removeIf(cloud -> now - cloud.born > SMOKE_TICKS);
+			for (FlamePuff puff : stream.puffs) {
+				if ((puff.age == 4 || puff.age == 7 || puff.age == 10 || puff.age == 14) && (puff.born - stream.born) % 6 == 0) {
+					stream.smoke.add(new Smoke(puff.position, now, puff.seed, 0.44F + puff.age * 0.057F));
+				}
+			}
+			if (stream.puffs.isEmpty() && stream.smoke.isEmpty() && !stream.attached) {
 				iterator.remove();
 			}
 		}
@@ -246,43 +265,13 @@ public final class FlameStream {
 		List<float[]> draws = new ArrayList<>();
 		List<BloodMist.Bounds> rects = new ArrayList<>();
 		for (Stream stream : STREAMS.values()) {
+			if (!stream.smoke.isEmpty()) {
+				queue(stream, smokeNodes(stream, eye, partial, now), eye, partial, now, viewProjection, draws, rects);
+			}
 			float[] nodes = nodes(minecraft, stream, eye, partial, now);
-			if (nodes == null) {
-				continue;
+			if (nodes != null) {
+				queue(stream, nodes, eye, partial, now, viewProjection, draws, rects);
 			}
-			int count = nodes.length / 8;
-			// 줄기가 화면에서 차지하는 사각형: 마디마다의 것을 합친다
-			float left = 1.0F, bottom = 1.0F, right = -1.0F, top = -1.0F;
-			float near = Float.MAX_VALUE, far = 0.0F;
-			for (int i = 0; i < count; i++) {
-				Vec3 center = new Vec3(nodes[i * 8], nodes[i * 8 + 1], nodes[i * 8 + 2]);
-				float reach = nodes[i * 8 + 3] * 1.6F + 0.05F;
-				float distance = (float) center.length();
-				near = Math.min(near, distance - reach);
-				far = Math.max(far, distance + reach);
-				BloodMist.Bounds bounds = BloodMist.Bounds.project(center, reach, viewProjection);
-				if (bounds != null) {
-					left = Math.min(left, bounds.left());
-					bottom = Math.min(bottom, bounds.bottom());
-					right = Math.max(right, bounds.right());
-					top = Math.max(top, bounds.top());
-				}
-			}
-			if (right <= left || top <= bottom) {
-				continue;
-			}
-			Vec3 middle = new Vec3(nodes[(count / 2) * 8], nodes[(count / 2) * 8 + 1], nodes[(count / 2) * 8 + 2]).add(eye);
-			float ambient = level.getMaxLocalRawBrightness(BlockPos.containing(middle)) / 15.0F;
-			float[] draw = new float[nodes.length + 8];
-			draw[0] = count;
-			draw[1] = near;
-			draw[2] = far;
-			draw[3] = ambient;
-			draw[4] = (float) ((now - stream.born + partial) / 20.0);
-			System.arraycopy(nodes, 0, draw, 8, nodes.length);
-			draws.add(draw);
-			rects.add(new BloodMist.Bounds(left, bottom, right, top));
-			lights(stream, partial, ambient, now);
 		}
 		// 불빛을 먼저: 불길 자체는 밝아지지 않고, 불길 뒤의 장면만 밝아진다
 		MuzzleLight.glows(camera, viewProjection, GLOWS);
@@ -308,7 +297,7 @@ public final class FlameStream {
 							.putVec4(rect.left(), rect.bottom(), rect.right(), rect.top())
 							.putVec4(target.width, target.height, clipDepthScale, 1.0F)
 							.putVec4(draw[0], draw[1], draw[2], draw[3])
-							.putVec4(draw[4], 0.0F, 0.0F, 0.0F);
+							.putVec4(draw[4], draw[5], draw[6], draw[7]);
 					for (int i = 0; i < MAX_NODES * 2; i++) {
 						int at = 8 + i * 4;
 						if (at < draw.length) {
@@ -324,6 +313,72 @@ public final class FlameStream {
 		} finally {
 			uniforms.endFrame();
 		}
+	}
+
+	private static float[] smokeNodes(Stream stream, Vec3 eye, float partial, long now) {
+		int count = Math.min(MAX_NODES, stream.smoke.size());
+		float[] nodes = new float[count * 8];
+		for (int i = 0; i < count; i++) {
+			Smoke cloud = stream.smoke.get(stream.smoke.size() - 1 - i);
+			float age = Math.min(1.0F, (now - cloud.born + partial) / SMOKE_TICKS);
+			float drift = age * (0.45F + cloud.seed);
+			Vec3 pos = cloud.origin.subtract(eye);
+			int at = i * 8;
+			nodes[at] = (float) pos.x + drift * Mth.sin(cloud.seed * 37.0F);
+			nodes[at + 1] = (float) pos.y + 0.45F + age * (4.6F + cloud.seed);
+			nodes[at + 2] = (float) pos.z + drift * Mth.cos(cloud.seed * 37.0F);
+			nodes[at + 3] = cloud.width + age * 1.45F;
+			nodes[at + 4] = age;
+			nodes[at + 6] = 4.0F; // 독립된 연기 구름
+			nodes[at + 7] = cloud.seed;
+		}
+		return nodes;
+	}
+
+	private static void queue(Stream stream, float[] nodes, Vec3 eye, float partial, long now, Matrix4f viewProjection,
+			List<float[]> draws, List<BloodMist.Bounds> rects) {
+		int count = nodes.length / 8;
+		// 줄기가 화면에서 차지하는 사각형: 마디마다의 것을 합친다
+		float left = 1.0F, bottom = 1.0F, right = -1.0F, top = -1.0F;
+		float near = Float.MAX_VALUE, far = 0.0F;
+		for (int i = 0; i < count; i++) {
+			Vec3 center = new Vec3(nodes[i * 8], nodes[i * 8 + 1], nodes[i * 8 + 2]);
+			float reach = nodes[i * 8 + 3] * 1.6F + 0.05F;
+			float distance = (float) center.length();
+			near = Math.min(near, distance - reach);
+			far = Math.max(far, distance + reach);
+			BloodMist.Bounds bounds = BloodMist.Bounds.project(center, reach, viewProjection);
+			if (bounds != null) {
+				left = Math.min(left, bounds.left());
+				bottom = Math.min(bottom, bounds.bottom());
+				right = Math.max(right, bounds.right());
+				top = Math.max(top, bounds.top());
+			}
+		}
+		if (right <= left || top <= bottom) {
+			return;
+		}
+		Vec3 middle = new Vec3(nodes[(count / 2) * 8], nodes[(count / 2) * 8 + 1], nodes[(count / 2) * 8 + 2]).add(eye);
+		float ambient = level.getMaxLocalRawBrightness(BlockPos.containing(middle)) / 15.0F;
+		float[] draw = new float[nodes.length + 8];
+		draw[0] = count;
+		draw[1] = near;
+		draw[2] = far;
+		draw[3] = ambient;
+		draw[4] = (float) ((now - stream.born + partial) / 20.0);
+		// 카메라가 움직여도 난류 무늬가 월드에 고정되도록 작은 상대 좌표를 넘긴다.
+		if (stream.anchor == null) stream.anchor = eye;
+		Vec3 offset = eye.subtract(stream.anchor);
+		if (nodes[6] < 4.0F) {
+			offset = offset.subtract(stream.previousFlow.lerp(stream.flow, partial));
+		}
+		draw[5] = (float) offset.x;
+		draw[6] = (float) offset.y;
+		draw[7] = (float) offset.z;
+		System.arraycopy(nodes, 0, draw, 8, nodes.length);
+		draws.add(draw);
+		rects.add(new BloodMist.Bounds(left, bottom, right, top));
+		if (nodes[6] < 4.0F) lights(stream, partial, ambient, now);
 	}
 
 	/**

@@ -1,7 +1,7 @@
 #version 330
 #extension GL_ARB_separate_shader_objects : require
 
-// 스코프 렌즈: 총을 다 그린 뒤, 접안렌즈의 원 안에만 확대된 장면을 덧그린다.
+// 스코프 렌즈: 총을 다 그린 뒤, 렌즈 안의 상과 바깥의 초점 흐림을 합성한다.
 // 장면은 총까지 다 그린 화면을 복사한 것(Scene)이다. 스코프를 들여다보는 동안에는 렌즈 너머의 총 부품을
 // 아예 그리지 않으므로(ScopeView) 그 자리에는 월드만 찍혀 있다.
 // 렌즈 원판은 모델 좌표의 평면 z = Lens.z 위에 있고, 픽셀마다 그 평면과 만나는 점을 구해서 원 안인지 판단한다.
@@ -20,6 +20,7 @@ layout(std140) uniform LensUniforms {
     vec4 ReticleE;      // 조준선: 바깥쪽 굵은 기둥이 시작하는 거리 (0 이면 없음), 기둥의 굵기, 아래 눈금이 좁아지는 비율, 밀닷의 점 반지름 (0 이면 좌우 눈금)
     vec4 ReticleColor;  // 조준선의 색 (검정이면 유리에 새긴 조준선), 가운데 빛나는 부분의 반지름 (0 이면 없음)
     vec4 ReticleLit;    // 가운데 빛나는 부분의 색 / 1 이면 렌즈 없이 조준선만 그린다 (배율이 없는 조준기)
+    vec4 Focus;         // 주변 흐림의 UV 간격, 아이박스 폭의 역수, 미사용
 };
 
 uniform sampler2D Scene;
@@ -30,6 +31,32 @@ layout(location = 0) out vec4 fragColor;
 vec3 toModel(vec2 ndc, float clipDepth) {
     vec4 point = ClipToModel * vec4(ndc, clipDepth, 1.0);
     return point.xyz / point.w;
+}
+
+// 세 원에 방향을 엇갈려 배치한 표본을 중심 대칭으로 읽는다.
+// 축마다 표준편차가 약 1이므로 Focus.xy가 화면에서의 흐림 폭이 된다.
+const vec2 BLUR_OFFSETS[12] = vec2[12](
+    vec2(0.55000, 0.00000),
+    vec2(0.00000, 0.55000),
+    vec2(1.12713, 0.46687),
+    vec2(0.46687, 1.12713),
+    vec2(-0.46687, 1.12713),
+    vec2(-1.12713, 0.46687),
+    vec2(1.69327, 0.45371),
+    vec2(1.23956, 1.23956),
+    vec2(0.45371, 1.69327),
+    vec2(-0.45371, 1.69327),
+    vec2(-1.23956, 1.23956),
+    vec2(-1.69327, 0.45371)
+);
+
+vec3 peripheralBlur(vec2 uv) {
+    vec3 sum = texture(Scene, uv).rgb;
+    for (int i = 0; i < 12; ++i) {
+        vec2 d = BLUR_OFFSETS[i] * Focus.xy;
+        sum += texture(Scene, uv + d).rgb + texture(Scene, uv - d).rgb;
+    }
+    return sum / 25.0;
 }
 
 void main() {
@@ -66,7 +93,11 @@ void main() {
             inside *= clamp((Aperture.x - fromOpening) / max(fwidth(fromOpening), 1.0e-6), 0.0, 1.0);
         }
     }
-    if (inside <= 0.0) discard;
+    if (inside <= 0.0) {
+        if (Focus.x <= 0.0) discard;
+        fragColor = vec4(peripheralBlur(screenNdc * 0.5 + 0.5), 1.0);
+        return;
+    }
 
     // 확대: 조준축이 가리키는 곳을 중심으로 화면을 배율만큼 당겨 본다
     vec2 fromAim = (screenNdc - Axis.zw) / Look.x;
@@ -82,7 +113,9 @@ void main() {
 
     // 눈이 조준축에서 벗어나면 상이 한쪽부터 가려진다 (스코프 그림자)
     float fromAxis = length(onLens - Axis.xy);
-    float shadow = smoothstep(Look.y * 0.82, Look.y, fromAxis);
+    // 고배율일수록 그림자만 더 빨리 이동한다. 조준선과 상의 위치는 그대로 둔다.
+    vec2 pupil = Lens.xy + (Axis.xy - Lens.xy) * Focus.z;
+    float shadow = smoothstep(Look.y * 0.82, Look.y, length(onLens - pupil));
     // 렌즈 가장자리는 조금 어둡다
     float rim = smoothstep(Lens.w * 0.8, Lens.w, fromCenter);
     if (!plain) color *= 1.0 - 0.7 * rim * rim;

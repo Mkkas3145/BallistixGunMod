@@ -14,6 +14,8 @@ import net.minecraft.util.Mth;
 public final class AimState {
 	/** 조준 전환에 걸리는 틱 수. */
 	private static final float TRANSITION_TICKS = 4.0F;
+	/** 스코프의 공통 1배 기준은 기본 수직 시야각 70도다. */
+	private static final double SCOPE_HALF_TAN = Math.tan(Math.toRadians(70.0 * 0.5));
 	/**
 	 * 배율 스코프는 조준에 더 오래 걸린다: 배율 1 마다 이만큼(틱) 더한다. 크고 무거운 스코프일수록 눈에 맞추는 데 시간이 든다.
 	 * 기계식·레드도트·홀로그램 0.20초, 2배 0.22초, 3배 0.25초, 4배 0.27초, 6배 0.32초.
@@ -138,7 +140,7 @@ public final class AimState {
 	 * <ul>
 	 * <li>스프링은 배율의 로그를 움직인다. 2배에서 4배로 가는 것과 3배에서 6배로 가는 것이 같은 크기의 움직임이 되도록.</li>
 	 * <li>빠르기는 조준에 걸리는 시간(배율이 높으면 길다)에 맞춘다.</li>
-	 * <li>배율 스코프는 정확히 그 배율만큼 확대되도록 좁히고(시야각이 아니라 탄젠트를 나눈다), 나머지는 fovScale 을 곱한 만큼.</li>
+	 * <li>스코프는 공통 기준 시야각에서 배율을 적용한다. 그 밖의 조준기는 개인 시야각에 fovScale 을 곱한다.</li>
 	 * </ul>
 	 */
 	public static float zoomFov(float fov, float partialTicks) {
@@ -147,9 +149,14 @@ public final class AimState {
 		zoomNanos = now;
 		magnification = magnificationTarget;
 		double halfTan = Math.tan(Math.toRadians(fov * 0.5));
-		// 조준했을 때 화면이 확대되는 배율
-		double aimedZoom = magnification > 1.0F ? magnification : halfTan / Math.tan(Math.toRadians(fov * fovScale * 0.5));
-		float target = aiming ? (float) Math.log(Math.max(aimedZoom, 1.0)) : 0.0F;
+		// 개인 시야각이 스코프보다 좁으면 상대 배율이 1 미만이어야 같은 시야각에 도달한다.
+		float target = 0.0F;
+		if (aiming) {
+			double aimedHalfTan = magnification >= 1.0F
+					? SCOPE_HALF_TAN / magnification
+					: Math.tan(Math.toRadians(fov * fovScale * 0.5));
+			target = (float) Math.log(halfTan / aimedHalfTan);
+		}
 		// 스프링의 빠르기: 조준에 걸리는 시간 안에 목표 근처에 닿게
 		float seconds = (aiming ? transitionTicks : Math.max(transitionTicks * LOWER_TIME_SCALE, TRANSITION_TICKS)) * 0.05F;
 		float speed = ZOOM_SPRING_TURNS / seconds;
@@ -162,7 +169,7 @@ public final class AimState {
 			zoomLog = target;
 			zoomVelocity = 0.0F;
 		}
-		worldZoom = (float) Math.exp(Math.max(zoomLog, 0.0F));
+		worldZoom = (float) Math.exp(zoomLog);
 		return (float) Math.toDegrees(2.0 * Math.atan(halfTan / worldZoom));
 	}
 
@@ -211,10 +218,10 @@ public final class AimState {
 	 */
 	public static float sensitivityScale() {
 		if (aiming) {
-			scopeZoomed = magnification > 1.0F;
-		} else if (worldZoom <= 1.001F) {
+			scopeZoomed = magnification >= 1.0F;
+		} else if (Math.abs(worldZoom - 1.0F) <= 0.001F) {
 			scopeZoomed = false;
 		}
-		return scopeZoomed ? 1.0F / Math.max(worldZoom, 1.0F) : 1.0F;
+		return scopeZoomed ? 1.0F / worldZoom : 1.0F;
 	}
 }

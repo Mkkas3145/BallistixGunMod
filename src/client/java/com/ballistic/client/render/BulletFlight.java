@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
-import com.ballistic.client.AimState;
 import com.ballistic.client.BulletPass;
 import com.ballistic.client.impact.BlockImpactEffects;
 import com.ballistic.gun.Ballistics;
@@ -20,7 +19,6 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -44,10 +42,6 @@ public final class BulletFlight {
 	private static final float GLOW_RADIUS = 0.06F;
 	private static final int CORE_COLOR = ARGB.color(255, 255, 244, 196);
 	private static final int GLOW_COLOR = ARGB.color(120, 255, 140, 36);
-	/** 탄은 눈에서 떠나지만 빛줄기는 총구 쪽에서 시작해 보인다. 이 거리(블록)를 날아가는 동안 실제 궤적으로 합쳐진다. */
-	private static final double MUZZLE_BLEND = 25.0;
-	/** 떠난 뒤 이만큼(블록) 날아간 다음부터 보인다 (총 안에서 빛나지 않게). */
-	private static final double VISIBLE_FROM = 1.3;
 	/** 한 프레임에 진행시키는 토막 수의 한도 (화면이 오래 멈췄다 돌아온 경우). */
 	private static final int MAX_STEPS = 400;
 
@@ -56,8 +50,8 @@ public final class BulletFlight {
 		final int shooterId;
 		/** 내가 쏜 탄의 번호. 남의 탄은 -1. */
 		final int shotId;
-		/** 눈에서 총구 쪽으로 옮겨 보이는 양. */
-		final Vec3 muzzleOffset;
+		final Vec3 origin;
+		boolean shown;
 		Vec3 previous;
 		double previousTravelled;
 		long lastNanos;
@@ -67,11 +61,11 @@ public final class BulletFlight {
 		long stoppedNanos;
 		double stoppedSpeed;
 
-		Flying(Ballistics.Bullet bullet, int shooterId, int shotId, Vec3 muzzleOffset, long now) {
+		Flying(Ballistics.Bullet bullet, int shooterId, int shotId, long now) {
 			this.bullet = bullet;
 			this.shooterId = shooterId;
 			this.shotId = shotId;
-			this.muzzleOffset = muzzleOffset;
+			this.origin = bullet.position;
 			this.previous = bullet.position;
 			this.lastNanos = now;
 		}
@@ -83,7 +77,7 @@ public final class BulletFlight {
 	}
 
 	/**
-	 * 탄 하나를 날린다. from 은 떠난 자리(눈), velocity 는 떠난 속도 (블록/초), drag 는 공기저항.
+	 * 탄 하나를 날린다. from 은 떠난 총구 자리, velocity 는 떠난 속도 (블록/초), drag 는 공기저항.
 	 * shotId 는 내가 쏜 탄이면 그 번호, 남의 탄이면 -1.
 	 */
 	public static void spawn(Minecraft minecraft, int shooterId, int shotId, Vec3 from, Vec3 velocity, double drag) {
@@ -91,21 +85,8 @@ public final class BulletFlight {
 		if (minecraft.level == null || player == null || velocity.lengthSqr() < 1.0) {
 			return;
 		}
-		Vec3 forward = velocity.normalize();
-		Vec3 right = forward.cross(new Vec3(0.0, 1.0, 0.0));
-		right = right.lengthSqr() < 1.0E-6 ? new Vec3(1.0, 0.0, 0.0) : right.normalize();
-		Vec3 up = right.cross(forward);
-		Vec3 offset;
-		if (shooterId == player.getId() && minecraft.options.getCameraType().isFirstPerson()) {
-			// 내가 쏜 탄: 화면에 보이는 총구 근처에서 시작한다
-			float aim = AimState.progress(1.0F);
-			double side = (player.getMainArm() == HumanoidArm.LEFT ? -0.2 : 0.2) * (1.0F - aim);
-			offset = right.scale(side).add(up.scale(Mth.lerp(aim, -0.2, -0.07)));
-		} else {
-			offset = up.scale(-0.15);
-		}
 		if (BULLETS.size() < 512) {
-			BULLETS.add(new Flying(new Ballistics.Bullet(from, velocity, drag), shooterId, shotId, offset, System.nanoTime()));
+			BULLETS.add(new Flying(new Ballistics.Bullet(from, velocity, drag), shooterId, shotId, System.nanoTime()));
 		}
 	}
 
@@ -136,7 +117,7 @@ public final class BulletFlight {
 			double between = flying.stoppedNanos == 0L ? Math.clamp(flying.carry / Ballistics.STEP, 0.0, 1.0) : 1.0;
 			Vec3 head = flying.previous.lerp(bullet.position, between);
 			double travelled = Mth.lerp(between, flying.previousTravelled, bullet.travelled);
-			double length = Math.min(streak, travelled - VISIBLE_FROM);
+			double length = Math.min(streak, travelled);
 			if (flying.stoppedNanos != 0L) {
 				// 멈춘 뒤에는 꼬리가 따라와서 사라진다
 				length -= (now - flying.stoppedNanos) / 1.0E9 * speed;
@@ -151,19 +132,23 @@ public final class BulletFlight {
 			if (length <= 0.05) {
 				continue;
 			}
-			Vec3 direction = bullet.position.subtract(flying.previous);
+			// 빠른 탄은 첫 화면에서 이미 잔상 길이보다 멀리 갈 수 있다.
+			// 첫 잔상의 꼬리는 실제 발사 위치에 고정한다.
+			boolean first = !flying.shown;
+			Vec3 direction = head.subtract(first ? flying.origin : flying.previous);
+			if (first) length = direction.length();
 			direction = direction.lengthSqr() < 1.0E-8 ? bullet.velocity.normalize() : direction.normalize();
 			Vec3 sideA = direction.cross(new Vec3(0.0, 1.0, 0.0));
 			sideA = sideA.lengthSqr() < 1.0E-6 ? new Vec3(1.0, 0.0, 0.0) : sideA.normalize();
 			Vec3 sideB = sideA.cross(direction);
-			Vec3 shown = head.add(flying.muzzleOffset.scale(Math.max(0.0, 1.0 - travelled / MUZZLE_BLEND)));
-			Vec3 tail = shown.subtract(direction.scale(length)).subtract(camera);
-			double ring = Math.max(length - NOSE, 0.0);
+			Vec3 tail = (first ? flying.origin : head.subtract(direction.scale(length))).subtract(camera);
+			double ring = length - Math.min(NOSE, length * 0.4);
 			// 막 떠났거나 멈춰서 짧아진 만큼 굵기도 줄인다
 			float thickness = (float) Math.min(1.0, ring / (streak * 0.25));
 			if (thickness <= 0.0F) {
 				continue;
 			}
+			flying.shown = true;
 			Vec3 forward = direction;
 			double nose = length;
 			Vec3 a = sideA;
