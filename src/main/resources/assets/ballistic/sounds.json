@@ -550,5 +550,35 @@
 		"sounds": [
 			"ballistic:gun/barrett_fire_suppressed_stereo"
 		]
+	},
+	"gun.awm.fire": {
+		"sounds": [
+			"ballistic:gun/awm_fire"
+		]
+	},
+	"gun.awm.fire_local": {
+		"sounds": [
+			"ballistic:gun/awm_fire_stereo"
+		]
+	},
+	"gun.awm.fire_suppressed": {
+		"sounds": [
+			"ballistic:gun/kar98k_fire_suppressed"
+		]
+	},
+	"gun.awm.fire_suppressed_local": {
+		"sounds": [
+			"ballistic:gun/kar98k_fire_suppressed_stereo"
+		]
+	},
+	"gun.flamethrower.fire": {
+		"sounds": [
+			"ballistic:gun/flamethrower_fire"
+		]
+	},
+	"gun.flamethrower.fire_local": {
+		"sounds": [
+			"ballistic:gun/flamethrower_fire_stereo"
+		]
 	}
 }

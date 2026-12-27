@@ -140,7 +140,8 @@ public final class AmmoState {
 		reloadBulk = false;
 		reloadStartLoaded = predicted;
 		int room = com.ballistic.item.GunItem.reloadCapacity(gun, stats, predicted) - predicted;
-		reloadFill = player.hasInfiniteMaterials() ? room : Math.min(room, GunReload.reserve(player, stats.ammo()));
+		reloadFill = player.hasInfiniteMaterials() ? room
+				: Math.min(room, GunReload.reserve(player, stats.ammo()) * GunStats.ammoUnits(gun.getItem()));
 		if (ReloadTiming.perRound(gun.getItem())) {
 			int need = com.ballistic.item.GunItem.reloadCapacity(gun, stats, predicted) - predicted;
 			reloadRounds = player.hasInfiniteMaterials() ? need : Math.min(need, GunReload.reserve(player, stats.ammo()));

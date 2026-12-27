@@ -32,6 +32,15 @@ public class BallisticClient implements ClientModInitializer {
 		FireModeState.init();
 		BloodMist.init();
 		MuzzleLight.init();
+		com.ballistic.client.render.FlameStream.init();
+		ClientTickEvents.END_CLIENT_TICK.register(com.ballistic.client.render.FlameStream::tick);
+		// 남이 뿜는 불줄기: 서버가 알려 오는 동안 그 사람의 분사구에서 내 화면의 불줄기를 잇는다 (내 것은 방아쇠로 직접 잇는다)
+		ClientPlayNetworking.registerGlobalReceiver(com.ballistic.gun.FlamePayload.TYPE, (payload, context) -> {
+			Minecraft client = context.client();
+			if (client.level != null && (client.player == null || client.player.getId() != payload.shooterId())) {
+				com.ballistic.client.render.FlameStream.hold(client.level, payload.shooterId(), false);
+			}
+		});
 		com.ballistic.client.render.ScopeLens.init();
 		ClientTickEvents.END_CLIENT_TICK.register(com.ballistic.client.render.SwapAnim::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(BloodMist::tick);

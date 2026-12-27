@@ -61,7 +61,7 @@ public final class FireModeState {
 			return;
 		}
 		ItemStack gun = player.getMainHandItem();
-		if (GunStats.get(gun).isEmpty() || FireMode.semiOnly(gun) || player.isSpectator() || !SwapAnim.ready() || AmmoState.isReloading()) {
+		if (GunStats.get(gun).isEmpty() || FireMode.fixed(gun) || player.isSpectator() || !SwapAnim.ready() || AmmoState.isReloading()) {
 			return;
 		}
 		InspectState.cancel();

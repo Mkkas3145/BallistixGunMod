@@ -74,6 +74,18 @@ public record GunStats(float roundsPerMinute, float damage, double range, float 
 		return PELLETS.getOrDefault(item, 1);
 	}
 
+	/** 탄약 아이템 하나가 여러 발 몫인 총 (화염 방사기: 연료통 하나가 한 통 가득) 과 그 몫. */
+	private static final Map<Item, Integer> AMMO_UNITS = new HashMap<>();
+
+	public static void registerAmmoUnits(Item item, int units) {
+		AMMO_UNITS.put(item, units);
+	}
+
+	/** 탄약 아이템 하나로 채워지는 발 수 (보통 총은 1). */
+	public static int ammoUnits(Item item) {
+		return AMMO_UNITS.getOrDefault(item, 1);
+	}
+
 	/** 한 틱에 쏘는 발 수 (1보다 작을 수 있다). */
 	public float shotsPerTick() {
 		return this.roundsPerMinute / 1200.0F;

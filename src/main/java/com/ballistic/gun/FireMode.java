@@ -18,6 +18,18 @@ public enum FireMode {
 		SEMI_ONLY.add(gun);
 	}
 
+	/** 연발로만 쏘는 것 (화염 방사기). 조정간이 없다. ModItems 에서 넣는다. */
+	private static final java.util.Set<net.minecraft.world.item.Item> AUTO_ONLY = new java.util.HashSet<>();
+
+	public static void registerAutoOnly(net.minecraft.world.item.Item gun) {
+		AUTO_ONLY.add(gun);
+	}
+
+	/** 조정간이 없어서 발사 모드를 바꿀 수 없는가. */
+	public static boolean fixed(ItemStack gun) {
+		return SEMI_ONLY.contains(gun.getItem()) || AUTO_ONLY.contains(gun.getItem());
+	}
+
 	private static final java.util.Map<net.minecraft.world.item.Item, Float> AIM_FLIP = new java.util.HashMap<>();
 
 	/** 정조준 중에 총구 들림이 남는 비율을 정한다 (저격용 소총: 어깨와 볼에 단단히 붙여 쏘므로 지향 사격보다 덜 들린다). */
@@ -38,6 +50,9 @@ public enum FireMode {
 		if (semiOnly(gun)) {
 			return SEMI;
 		}
+		if (AUTO_ONLY.contains(gun.getItem())) {
+			return AUTO;
+		}
 		Integer stored = gun.get(ModComponents.FIRE_MODE);
 		return stored != null && stored == SEMI.ordinal() ? SEMI : AUTO;
 	}
@@ -54,7 +69,7 @@ public enum FireMode {
 	/** 서버: 들고 있는 총의 발사 모드를 바꾼다. */
 	public static void set(ServerPlayer player, int mode) {
 		ItemStack gun = player.getMainHandItem();
-		if (GunStats.get(gun).isEmpty() || semiOnly(gun) || mode < 0 || mode >= values().length) {
+		if (GunStats.get(gun).isEmpty() || fixed(gun) || mode < 0 || mode >= values().length) {
 			return;
 		}
 		if (mode == AUTO.ordinal()) {

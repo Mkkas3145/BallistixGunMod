@@ -7,6 +7,8 @@ import net.minecraft.sounds.SoundEvent;
 public final class ModSounds {
 	/** 총성이 들리는 거리 (블록). */
 	private static final float GUNSHOT_RANGE = 96.0F;
+	/** 화염 방사기의 불길 소리가 들리는 거리 (블록). */
+	private static final float FLAME_RANGE = 48.0F;
 
 	/** 다른 사람에게 들리는 총성: 모노라서 쏜 위치에서 방향과 거리가 느껴진다. */
 	public static final SoundEvent HK416_FIRE = register("gun.hk416.fire");
@@ -51,6 +53,9 @@ public final class ModSounds {
 	/** Kar98k 의 총성. */
 	public static final SoundEvent KAR98K_FIRE = register("gun.kar98k.fire");
 	public static final SoundEvent KAR98K_FIRE_LOCAL = register("gun.kar98k.fire_local");
+	/** AWM 의 총성. 소음기를 단 총성은 아직 제 소리가 없어 Kar98k 의 소리 파일을 가리킨다. */
+	public static final SoundEvent AWM_FIRE = register("gun.awm.fire");
+	public static final SoundEvent AWM_FIRE_LOCAL = register("gun.awm.fire_local");
 	/** 바렛 M82 의 총성. */
 	public static final SoundEvent BARRETT_FIRE = register("gun.barrett.fire");
 	public static final SoundEvent BARRETT_FIRE_LOCAL = register("gun.barrett.fire_local");
@@ -98,6 +103,8 @@ public final class ModSounds {
 	public static final SoundEvent SVD_FIRE_SUPPRESSED_LOCAL = register("gun.svd.fire_suppressed_local", SUPPRESSED_RANGE);
 	public static final SoundEvent KAR98K_FIRE_SUPPRESSED = register("gun.kar98k.fire_suppressed", SUPPRESSED_RANGE);
 	public static final SoundEvent KAR98K_FIRE_SUPPRESSED_LOCAL = register("gun.kar98k.fire_suppressed_local", SUPPRESSED_RANGE);
+	public static final SoundEvent AWM_FIRE_SUPPRESSED = register("gun.awm.fire_suppressed", SUPPRESSED_RANGE);
+	public static final SoundEvent AWM_FIRE_SUPPRESSED_LOCAL = register("gun.awm.fire_suppressed_local", SUPPRESSED_RANGE);
 	public static final SoundEvent BARRETT_FIRE_SUPPRESSED = register("gun.barrett.fire_suppressed", SUPPRESSED_RANGE);
 	public static final SoundEvent BARRETT_FIRE_SUPPRESSED_LOCAL = register("gun.barrett.fire_suppressed_local", SUPPRESSED_RANGE);
 	public static final SoundEvent SKS_FIRE_SUPPRESSED = register("gun.sks.fire_suppressed", SUPPRESSED_RANGE);
@@ -151,6 +158,13 @@ public final class ModSounds {
 	public static final SoundEvent AKM_BOLT_RELEASE = register("gun.akm.bolt_release", RELOAD_RANGE);
 	public static final SoundEvent AKM_BOLT_PULL_LOCAL = register("gun.akm.bolt_pull_local", RELOAD_RANGE);
 	public static final SoundEvent AKM_BOLT_RELEASE_LOCAL = register("gun.akm.bolt_release_local", RELOAD_RANGE);
+
+	/**
+	 * 화염 방사기가 뿜는 소리 (한 번 뿜는 소리, 1.5초). 뿜는 동안 일정한 간격으로 겹쳐 튼다 (클라이언트의 FlameStream).
+	 * 다른 사람에게 들리는 것(모노)과 뿜는 본인에게 들리는 것(스테레오).
+	 */
+	public static final SoundEvent FLAMETHROWER_FIRE = register("gun.flamethrower.fire", FLAME_RANGE);
+	public static final SoundEvent FLAMETHROWER_FIRE_LOCAL = register("gun.flamethrower.fire_local", FLAME_RANGE);
 
 	private ModSounds() {
 	}

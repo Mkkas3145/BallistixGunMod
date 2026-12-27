@@ -100,7 +100,7 @@ public final class GunFire {
 			return;
 		}
 		ServerLevel level = player.level();
-		if (shot.pellet() > 0) {
+		if (shot.pellet() > 0 && !Flamethrower.is(gun)) {
 			// 산탄총: 한 번에 나간 알 가운데 둘째부터. 탄을 쓰지 않고 연사 제한도 받지 않는다. 방금 쏜 그 한 발의 것이어야 한다
 			Volley volley = VOLLEYS.get(player);
 			long tick = level.getGameTime();
@@ -125,6 +125,11 @@ public final class GunFire {
 		}
 		limit.budget -= 1.0F;
 		gun.set(ModComponents.AMMO, loaded - 1);
+		if (Flamethrower.is(gun)) {
+			// 화염 방사기: 탄이 나가지 않는다. 방금 쓴 연료 한 단위만큼 불줄기를 이어 뿜는다
+			Flamethrower.spray(player, now);
+			return;
+		}
 		Volley volley = VOLLEYS.computeIfAbsent(player, p -> new Volley());
 		volley.tick = now;
 		volley.count = 1;

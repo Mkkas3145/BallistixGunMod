@@ -165,6 +165,10 @@ public class GunItem extends Item {
 		}
 		// 빈 손: 파츠 화면을 연다. 여는 것은 서버가 하므로 클라이언트가 요청을 보낸다
 		// (크리에이티브 인벤토리는 클릭을 클라이언트에서만 처리해서, 서버 쪽의 이 코드가 불리지 않는다)
+		// 파츠를 달 자리가 없는 것 (화염 방사기) 은 파츠 화면도 없다
+		if (com.ballistic.gun.GunStats.get(self).map(stats -> stats.slots().isEmpty()).orElse(true)) {
+			return false;
+		}
 		if (other.isEmpty() && slot.container instanceof net.minecraft.world.entity.player.Inventory) {
 			if (player.level().isClientSide()) {
 				openParts.accept(slot.getContainerSlot());
@@ -182,6 +186,10 @@ public class GunItem extends Item {
 		// 이 총이 쓰는 탄약
 		com.ballistic.gun.GunStats.get(itemStack).ifPresent(stats -> builder.accept(
 				Component.translatable("tooltip.ballistic.ammo", new ItemStack(stats.ammo()).getHoverName()).withStyle(ChatFormatting.GRAY)));
+		// 파츠를 달 자리가 하나도 없는 것 (화염 방사기) 은 파츠 이야기를 하지 않는다
+		if (com.ballistic.gun.GunStats.get(itemStack).map(stats -> stats.slots().isEmpty()).orElse(false)) {
+			return;
+		}
 		if (sight.isEmpty()) {
 			builder.accept(Component.translatable("tooltip.ballistic.sight.none").withStyle(ChatFormatting.GRAY));
 		} else {

@@ -279,14 +279,18 @@ public final class GunAnim {
 		float reach = ReloadAnim.boltReach();
 		for (int i = 0; i < SHOTS; i++) {
 			if (startMs[i] <= now) {
-				float ms = (float) (now - startMs[i]);
-				// 갈 때는 빨리 뻗어 손잡이에서 멎고(손이 닿자마자 올린다), 돌아올 때는 부드럽게 떠나 부드럽게 쥔다
-				float in = 1.0F - Math.clamp((ms - (pump.delayMs() - BOLT_REACH_MS - 8.0F)) / BOLT_REACH_MS, 0.0F, 1.0F);
-				float out = Math.clamp((ms - pump.totalMs() - 10.0F) / BOLT_LEAVE_MS, 0.0F, 1.0F);
-				reach = Math.max(reach, Math.min(1.0F - in * in * in, 1.0F - out * out * (3.0F - 2.0F * out)));
+				reach = Math.max(reach, boltReachAt(pump, (float) (now - startMs[i])));
 			}
 		}
 		return reach;
+	}
+
+	/** 쏘고 ms 밀리초 뒤에 오른손이 노리쇠 손잡이에 가 있는 정도. */
+	public static float boltReachAt(GunRefs.Pump pump, float ms) {
+		// 갈 때는 빨리 뻗어 손잡이에서 멎고(손이 닿자마자 올린다), 돌아올 때는 부드럽게 떠나 부드럽게 쥔다
+		float in = 1.0F - Math.clamp((ms - (pump.delayMs() - BOLT_REACH_MS - 8.0F)) / BOLT_REACH_MS, 0.0F, 1.0F);
+		float out = Math.clamp((ms - pump.totalMs() - 10.0F) / BOLT_LEAVE_MS, 0.0F, 1.0F);
+		return Math.min(1.0F - in * in * in, 1.0F - out * out * (3.0F - 2.0F * out));
 	}
 
 	/** 지금 든 총이 쏜 뒤의 펌프질을 하는 중인가 (그동안에는 재장전을 시작하지 않는다). */

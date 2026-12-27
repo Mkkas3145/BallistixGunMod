@@ -49,6 +49,8 @@ public class Ballistic implements ModInitializer {
 		ServerPlayNetworking.registerGlobalReceiver(ReloadPayload.TYPE,
 				(payload, context) -> GunReload.start(context.player()));
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(GunReload::tick);
+		PayloadTypeRegistry.clientboundPlay().register(com.ballistic.gun.FlamePayload.TYPE, com.ballistic.gun.FlamePayload.CODEC);
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(com.ballistic.gun.Flamethrower::tick);
 		LOGGER.info("BALLISTIC loaded");
 	}
 

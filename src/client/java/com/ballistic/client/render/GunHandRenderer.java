@@ -140,6 +140,8 @@ public final class GunHandRenderer {
 	 * 이것을 빼먹으면 걸을 때 조준점이 조준기 창 안에서 떨린다.
 	 */
 	private static final Matrix4f handView = new Matrix4f();
+	/** 손을 그리기 시작할 때의 poseStack 변환 (눈 기준 좌표계를 poseStack 의 좌표계로 옮긴다). */
+	private static final Matrix4f handStart = new Matrix4f();
 	private static PoseStack bobStack;
 	private static final Matrix4f bobMatrix = new Matrix4f();
 
@@ -158,6 +160,7 @@ public final class GunHandRenderer {
 			handView.identity();
 		}
 		bobStack = null;
+		handStart.set(poseStack.last().pose());
 		// 카메라 좌표계 → poseStack 좌표계
 		new Matrix4f(handView).invert().mul(poseStack.last().pose()).getNormalizedRotation(handBase);
 	}
@@ -249,6 +252,11 @@ public final class GunHandRenderer {
 		poseStack.scale(display.scale().x(), display.scale().y(), display.scale().z());
 		poseStack.translate(-0.5F, -0.5F, -0.5F);
 
+		// 화면에 그려진 총구의 자리 (눈 기준). 화염 방사기의 불줄기가 여기서 나간다
+		if (refs.anim() != null) {
+			FlameStream.handNozzle(new Matrix4f(handStart).invert().mul(poseStack.last().pose())
+					.transformPosition(new Vector3f(refs.anim().muzzle()).mul(PX)));
+		}
 		// 손잡이는 주 팔, 핸드가드는 반대 팔
 		GunRefs.Hand rightRest = refs.rightHand();
 		if (refs.pump() != null && refs.pump().bolt() != null) {

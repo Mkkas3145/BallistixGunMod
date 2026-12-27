@@ -1,6 +1,7 @@
 {
 	"replace": false,
 	"values": [
-		"ballistic:bullet"
+		"ballistic:bullet",
+		"ballistic:flame"
 	]
 }

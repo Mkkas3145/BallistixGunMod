@@ -1,0 +1,22 @@
+{
+	"parent": "ballistic:item/awm_brake",
+	"display": {
+		"gui": {
+			"rotation": [
+				0,
+				90,
+				0
+			],
+			"translation": [
+				2.948,
+				1.213,
+				0
+			],
+			"scale": [
+				2.8764,
+				2.8764,
+				2.8764
+			]
+		}
+	}
+}

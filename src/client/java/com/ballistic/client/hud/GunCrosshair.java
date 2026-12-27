@@ -32,6 +32,8 @@ public final class GunCrosshair {
             {OUTLINE_REFERENCE_LENGTH, -HEAD_HALF_WIDTH},
             {OUTLINE_REFERENCE_LENGTH, HEAD_HALF_WIDTH}
     }, 3);
+    /** 팔의 안쪽 끝과 가운데 점 사이에 적어도 남기는 틈 (GUI px). */
+    private static final float MIN_GAP = 1.0F;
     private static long lastFadeUpdate;
     private static float fadeProgress;
 
@@ -107,9 +109,11 @@ public final class GunCrosshair {
         if (!(projectionY > 0F) || !Float.isFinite(spread)) return true;
         var window = minecraft.getWindow();
         double focalLength = projectionY * window.getGuiScaledHeight() / 2.0;
-        float gap = (float) (Math.tan(Math.toRadians(spread * SPREAD_SIGMAS)) * focalLength);
         float length = armLength(window);
         float feather = armFeather(window);
+        // 탄퍼짐이 0 인 것 (화염 방사기) 도 네 팔이 가운데 점과 서로에게 겹치지 않게 그만큼은 벌려 둔다.
+        // 겹치면 반투명한 것이 포개져서 가운데만 더 진하게 보인다
+        float gap = Math.max((float) (Math.tan(Math.toRadians(spread * SPREAD_SIGMAS)) * focalLength), DOT_RADIUS + feather + MIN_GAP);
         float extent = gap + length + 2;
         if (extent > Math.max(graphics.guiWidth(), graphics.guiHeight())) return true;
         int alpha = Math.round(ARM_ALPHA * opacity / MAX_OPACITY * (MAX_OPACITY / 0.8F) * 0.8F);

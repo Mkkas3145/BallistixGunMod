@@ -42,6 +42,16 @@ public final class ReloadTiming {
 	}
 
 	/*
+	 * 화염 방사기의 연료통 교체 (진행도 0~1, 전체 TANK_TICKS). 통을 돌려 풀고 -> 내려 빼고 -> 새 통을 밀어 올리고 -> 돌려 잠근다.
+	 * 1인칭 모션(ReloadAnim)이 이 값으로 키프레임을 잡는다. 새 통이 자리에 들어가는 순간(TANK_IN)에 연료가 찬다.
+	 */
+	public static final int TANK_TICKS = 60;
+	public static final float TANK_UNLOCK = 0.215F;
+	public static final float TANK_OUT = 0.25F;
+	public static final float TANK_IN = 0.62F;
+	public static final float TANK_LOCK = 0.72F;
+
+	/*
 	 * AKM 의 시간표 (초). 탄창을 다루는 부분은 탄이 남았든 비었든 같은 빠르기이고, 빈 총이었으면 그 뒤에
 	 * 장전손잡이를 당기는 동작이 제 시간만큼 더 붙는다 (같은 시간 안에 구겨 넣지 않는다).
 	 * 1인칭 모션(ReloadAnim)이 이 값으로 키프레임을 잡는다.
@@ -189,10 +199,37 @@ public final class ReloadTiming {
 		SHELLS.put(gun, sounds);
 	}
 
+	/*
+	 * 탄창을 가는 볼트액션 (AWM) 의 시간표. 탄이 남았으면 탄창만 간다 (MAG_BOLT_TICKS; SCAR 와 같은 동작, 같은 빠르기).
+	 * 빈 총이었으면 약실이 비어 있으므로, 탄창을 간 뒤에 노리쇠를 한 번 조작하는 동작이 제 시간만큼 더 붙는다.
+	 */
+	public static final int MAG_BOLT_TICKS = 46;
+	public static final int MAG_BOLT_EMPTY_TICKS = 58;
+	/** 빈 총 재장전: 노리쇠 손잡이를 올리기 시작하는 시각 / 밀어 닫기 시작하는 시각 (초). 뒤의 것은 그 총의 노리쇠 시간(기준점 데이터의 pump)과 맞아야 한다. */
+	public static final float MAG_BOLT_CYCLE = 2.20F;
+	public static final float MAG_BOLT_FORWARD = MAG_BOLT_CYCLE + 0.26F;
+	/** 빈 총 재장전에서 탄창을 다루는 부분이 차지하는 비율. */
+	public static final float MAG_BOLT_SCALE = (float) MAG_BOLT_TICKS / MAG_BOLT_EMPTY_TICKS;
+
+	/** 탄창을 가는 볼트액션의 빈 총 재장전에서, 초를 진행도로. */
+	public static float magBoltEmpty(float seconds) {
+		return seconds * 20.0F / MAG_BOLT_EMPTY_TICKS;
+	}
+
+	private static final java.util.Map<net.minecraft.world.item.Item, ShellSounds> CYCLES = new java.util.HashMap<>();
+
+	/** 탄창을 가는 볼트액션의 노리쇠 소리를 등록한다 (쏜 뒤의 조작에 쓴다; 탄을 넣는 소리는 쓰이지 않는다). 한 발씩 넣는 총이 되지는 않는다. */
+	public static void registerCycle(net.minecraft.world.item.Item gun, ShellSounds sounds) {
+		CYCLES.put(gun, sounds);
+	}
+
 	/** 펌프 샷건의 소리 (그런 총이 아니면 null). 쏜 뒤의 펌프 소리도 이것을 쓴다. */
 	public static ShellSounds shells(net.minecraft.world.item.Item gun) {
 		ShellSounds sounds = SHELLS.get(gun);
-		return sounds != null ? sounds : BOLTS.get(gun);
+		if (sounds == null) {
+			sounds = BOLTS.get(gun);
+		}
+		return sounds != null ? sounds : CYCLES.get(gun);
 	}
 
 	/** 한 발씩 넣는 총인가. */

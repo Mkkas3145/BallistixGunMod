@@ -219,7 +219,24 @@ public final class FireControl {
 					// 조정간을 돌리는 손이 떨어질 때까지는 쏠 수 없다
 					&& !FireModeState.blocksFire();
 			long interval = (long) (60.0E9 / stats.roundsPerMinute());
-			if (triggerDown && !AmmoState.hasRound()) {
+			if (com.ballistic.gun.Flamethrower.is(player.getMainHandItem())) {
+				// 화염 방사기: 당기고 있는 동안 불줄기를 잇고, 연료를 한 단위씩 쓴다. 물속에서는 불이 붙지 않는다
+				semiPending = false;
+				if (triggerDown && AmmoState.hasRound() && !player.isUnderWater()) {
+					com.ballistic.client.render.FlameStream.hold(minecraft.level, player.getId(), true);
+					pressure(dt, now);
+					if (now - nextShotNanos > interval) {
+						nextShotNanos = now;
+					}
+					for (int used = 0; used < 3 && now >= nextShotNanos && AmmoState.hasRound(); used++) {
+						advanceSprings(nextShotNanos);
+						spray(player, now);
+						nextShotNanos += interval;
+					}
+				} else if (triggerDown && !triggerWasDown) {
+					AmmoState.onDryFire(player);
+				}
+			} else if (triggerDown && !AmmoState.hasRound()) {
 				// 빈 총: 방아쇠를 새로 당길 때 한 번만 딸깍
 				if (!triggerWasDown) {
 					AmmoState.onDryFire(player);
@@ -428,6 +445,58 @@ public final class FireControl {
 		HEAVY_ROLL.pending += VIEW_HEAVY_ROLL * kick * shake * heavyRollSide;
 	}
 
+	/**
+	 * 화염 방사기의 연료 한 단위. 탄도 총성도 없다 (불줄기와 소리는 FlameStream 이 낸다).
+	 * 총과 화면의 움직임도 여기서 싣지 않는다: 연료를 쓰는 박자(초당 10번)에 맞춰 툭툭 실으면 한 발씩 쏘는 것처럼 느껴진다 (pressure 참고).
+	 */
+	private static void spray(LocalPlayer player, long now) {
+		lastShotNanos = now;
+		AmmoState.onShot(now);
+		ClientPlayNetworking.send(new FirePayload(nextShotId++ & 0x3FFFFFFF, 0, AimState.isAiming(), player.getEyePosition(), player.getLookAngle()));
+	}
+
+	/**
+	 * 화염 방사기를 뿜는 동안 프레임마다 불린다: 뿜는 압력이 끊김 없이 이어지는 힘으로 실린다.
+	 * 방사기가 뒤로 밀리고 분사구가 조금 들린 채 버티고 (느린 스프링이 받아서 부드럽게 밀려 갔다가, 놓으면 천천히 돌아온다),
+	 * 그 위에 불길이 일렁이듯 느리고 고르지 않게 흔들리고, 잘고 거친 떨림이 얹힌다. 박자에 맞춰 툭툭 치는 충격은 없다.
+	 */
+	/** 화염 방사기의 화면 반동: 뿜는 동안 조준이 위로 올라가는 빠르기 (도/초) 와, 좌우로 떠도는 빠르기의 최대 (도/초). */
+	private static final float FLAME_CLIMB = 16.0F;
+	private static final float FLAME_DRIFT = 9.0F;
+
+	private static void pressure(float dt, long now) {
+		// 정조준해도 지향 사격과 똑같이 밀리고 떨린다 (줄이지 않는다)
+		float aim = 1.0F;
+		// 버티는 밀림: 약 0.22블록 (초당 싣는 양 / 스프링의 세기)
+		HOLD_BACK_SPRING.pending += 26.0F * aim * dt;
+		HOLD_PITCH_SPRING.pending += 40.0F * dt;
+		// 일렁임: 서로 맞지 않는 주기의 느린 물결 몇 개를 더한 것 (초당 2~6번). 총과 화면에 같은 결로 조금씩 실린다
+		double seconds = now / 1.0E9;
+		float a = (float) (Math.sin(seconds * 13.1) * 0.5 + Math.sin(seconds * 21.7 + 1.3) * 0.3 + Math.sin(seconds * 37.3 + 2.9) * 0.2);
+		float b = (float) (Math.sin(seconds * 11.3 + 4.1) * 0.5 + Math.sin(seconds * 25.9 + 0.7) * 0.3 + Math.sin(seconds * 33.1 + 5.3) * 0.2);
+		float c = (float) (Math.sin(seconds * 15.7 + 2.2) * 0.5 + Math.sin(seconds * 19.3 + 3.7) * 0.3 + Math.sin(seconds * 41.9 + 1.1) * 0.2);
+		HEAVY_PITCH.pending += a * 200.0F * dt;
+		HEAVY_YAW.pending += b * 170.0F * dt;
+		HEAVY_ROLL.pending += c * 230.0F * dt;
+		HOLD_BACK_SPRING.pending += a * 9.0F * aim * dt;
+		HOLD_PITCH_SPRING.pending += b * 26.0F * dt;
+		// 화면 반동: 뿜는 동안 조준이 실제로 조금씩 위로 밀려 올라가고 좌우로 천천히 떠돈다 (마우스로 눌러 잡아야 한다).
+		// 다른 총처럼 조준 방향 자체가 움직인다. 한 발씩 튀지 않고 이어서 밀린다
+		pendingPitch += FLAME_CLIMB * dt;
+		pendingYaw += c * FLAME_DRIFT * dt;
+		// 거친 떨림: 뿜는 압력이 방사기를 잘게 떨게 한다. 프레임마다 아무 쪽으로나 조금씩 민다 (박자가 없어서 한 발씩 쏘는 것처럼 느껴지지 않는다).
+		// 빠른 스프링이 받으므로 느린 일렁임 위에 까슬까슬한 결이 얹힌다. 세기는 프레임 수와 상관없도록 시간의 제곱근에 맞춘다
+		RandomSource random = Minecraft.getInstance().player.getRandom();
+		float grain = (float) Math.sqrt(dt);
+		BACK.pending += (float) random.nextGaussian() * 11.0F * aim * grain;
+		PITCH.pending += (float) random.nextGaussian() * 17.0F * grain;
+		YAW.pending += (float) random.nextGaussian() * 13.0F * grain;
+		ROLL.pending += (float) random.nextGaussian() * 22.0F * grain;
+		VIEW_PITCH.pending += (float) random.nextGaussian() * 85.0F * grain;
+		VIEW_YAW.pending += (float) random.nextGaussian() * 70.0F * grain;
+		VIEW_ROLL.pending += (float) random.nextGaussian() * 96.0F * grain;
+	}
+
 	private static void applyViewRecoil(LocalPlayer player, float dt, long now) {
 		float share = 1.0F - (float) Math.exp(-dt * VIEW_APPLY_RATE);
 		float pitch = pendingPitch * share;
@@ -465,6 +534,10 @@ public final class FireControl {
 		float aimFlip = holder == null ? 0.0F : com.ballistic.client.render.GunRefs.get(holder.getMainHandItem()).map(com.ballistic.client.render.GunRefs::aimFlip).orElse(0.0F);
 		// 단발 전용 총(권총, 산탄총)은 정조준해도 들림을 줄이지 않는다: 지향 사격과 똑같이 들린다
 		if (holder != null && com.ballistic.gun.FireMode.semiOnly(holder.getMainHandItem())) {
+			aimFlip = 1.0F;
+		}
+		// 화염 방사기도 정조준해도 똑같이 들리고 틀어진다
+		if (holder != null && com.ballistic.gun.Flamethrower.is(holder.getMainHandItem())) {
 			aimFlip = 1.0F;
 		}
 		// 저격용 소총은 정조준하면 덜 들린다 (FireMode.registerAimFlip)

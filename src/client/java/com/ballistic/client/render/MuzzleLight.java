@@ -214,6 +214,61 @@ public final class MuzzleLight {
 		}
 	}
 
+	/** 계속 켜져 있는 불빛 하나 (화염 방사기의 불줄기). 프레임마다 그리는 쪽이 넘긴다. gain = 바로 앞의 면이 밝아지는 배율. */
+	public record Glow(Vec3 center, float radius, float gain, float red, float green, float blue) {
+	}
+
+	private static DynamicGpuDataStorageMapped<DynamicGpuData> glowUniforms;
+
+	/** 불빛들을 그린다 (총구 불빛과 같은 방식: 다 그려진 장면의 밝기를 곱한다). */
+	public static void glows(CameraRenderState camera, Matrix4f viewProjection, List<Glow> glows) {
+		if (glows.isEmpty()) {
+			return;
+		}
+		var target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+		if (target.getDepthTextureView() == null || target.getColorTextureView() == null || target.width <= 0 || target.height <= 0) {
+			return;
+		}
+		var device = RenderSystem.getDevice();
+		if (glowUniforms == null) {
+			glowUniforms = new DynamicGpuDataStorageMapped<>("BALLISTIC glow uniforms", UNIFORM_BYTES, GpuBuffer.USAGE_UNIFORM, 16);
+		}
+		Matrix4f inverse = new Matrix4f(viewProjection).invert();
+		float clipDepthScale = device.getDeviceInfo().isZZeroToOne() ? -1.0F : -2.0F;
+		try (var pass = device.createCommandEncoder().createRenderPass(() -> "BALLISTIC glow", RenderPassLayouts.COLOR_ONLY,
+				target.getColorTextureView())) {
+			boolean bound = false;
+			for (Glow glow : glows) {
+				if (glow.gain() <= 0.0F || !camera.cullFrustum.isVisible(new AABB(glow.center(), glow.center()).inflate(glow.radius()))) {
+					continue;
+				}
+				Vec3 relative = glow.center().subtract(camera.pos);
+				BloodMist.Bounds bounds = BloodMist.Bounds.project(relative, glow.radius(), viewProjection);
+				if (bounds == null) {
+					continue;
+				}
+				if (!bound) {
+					pass.setPipeline(RenderSystem.getCompiledPipeline(PIPELINE, pass.activeSubpass()));
+					pass.setUniform("SceneDepth", target.getDepthTextureView(),
+							RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
+					bound = true;
+				}
+				var data = glowUniforms.writeData(buffer -> Std140Builder.intoBuffer(buffer)
+						.putMat4f(inverse)
+						.putVec4(bounds.left(), bounds.bottom(), bounds.right(), bounds.top())
+						.putVec4(target.width, target.height, clipDepthScale, 1.0F)
+						.putVec4((float) relative.x, (float) relative.y, (float) relative.z, glow.radius())
+						.putVec4(glow.gain(), glow.red(), glow.green(), glow.blue()));
+				pass.setUniform("LightUniforms", data);
+				for (int layer = 0; layer < LAYERS; layer++) {
+					pass.draw(6, 1, 0, 0);
+				}
+			}
+		} finally {
+			glowUniforms.endFrame();
+		}
+	}
+
 	private static final class Flash {
 		final Vec3 center;
 		final float power;

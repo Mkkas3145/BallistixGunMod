@@ -33,6 +33,7 @@
 	"item.ballistic.angled_grip": "앵글 손잡이",
 	"item.ballistic.ext_magazine": "대용량 탄창 (AR, DMR)",
 	"item.ballistic.ext_magazine_smg": "대용량 탄창 (SMG)",
+	"item.ballistic.ext_magazine_sr": "대용량 탄창 (SR)",
 	"item.ballistic.ext_magazine_pistol": "대용량 탄창 (권총)",
 	"tooltip.ballistic.magazine": "탄창: %s",
 	"tooltip.ballistic.capacity": "탄창 용량 %s발",
@@ -52,6 +53,7 @@
 	"item.ballistic.akm": "AKM",
 	"item.ballistic.sks": "SKS",
 	"item.ballistic.kar98k": "Kar98k",
+	"item.ballistic.awm": "AWM",
 	"item.ballistic.barrett": "바렛 M82",
 	"item.ballistic.ammo_50": ".50 탄약",
 	"item.ballistic.svd": "SVD 드라구노프",
@@ -72,5 +74,9 @@
 	"item.ballistic.ammo_12g": "12게이지 셸",
 	"item.ballistic.ammo_45": ".45 ACP 탄약",
 	"item.ballistic.ammo_9mm": "9mm 탄약",
-	"item.ballistic.ammo_762": "7.62mm 탄약"
+	"item.ballistic.ammo_762": "7.62mm 탄약",
+	"item.ballistic.flamethrower": "화염 방사기",
+	"item.ballistic.fuel_canister": "연료통",
+	"death.attack.ballistic.flame": "%1$s이(가) 불길에 타 버렸습니다",
+	"death.attack.ballistic.flame.player": "%1$s이(가) %2$s의 화염 방사기에 타 버렸습니다"
 }

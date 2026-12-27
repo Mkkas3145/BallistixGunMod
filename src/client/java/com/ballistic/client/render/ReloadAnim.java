@@ -77,13 +77,16 @@ public final class ReloadAnim {
 	private static final float[] MAG_SEATED = {0, 0, 0, 0, 0};
 	private static final float[] MAG_PULLED = {0, -6.0F, 0.7F, 0, 0};
 	private static final float[] MAG_AWAY = {-5.0F, -22.0F, 5.0F, 30.0F, 20.0F};
-	private static final float[] MAG_BELOW = {-1.0F, -8.0F, 1.2F, 10.0F, 7.0F};
+	private static final float[] MAG_BELOW = {-1.6F, -10.5F, 1.8F, 14.0F, 10.0F};
 	private static final float[] MAG_ALIGNED = {0, -4.4F, 0.4F, 0, 0};
 	private static final float[] MAG_PUSHED = {0, 0.35F, 0, 0, 0};
 	private static final Track MAG = new Track(
 			key(0.00F, Ease.SMOOTH, MAG_SEATED), key(0.20F, Ease.SMOOTH, MAG_SEATED), key(0.235F, Ease.IN, MAG_PULLED),
-			key(0.31F, Ease.OUT, MAG_AWAY), key(0.45F, Ease.SMOOTH, MAG_AWAY), key(0.54F, Ease.OUT, MAG_BELOW),
-			key(0.575F, Ease.SMOOTH, MAG_ALIGNED), key(0.61F, Ease.IN, MAG_PUSHED), key(0.64F, Ease.OUT, MAG_SEATED),
+			// 새 탄창은 멈추지 않고 한 동작으로 들어간다: 아래에서 올라오며 붙은 빠르기 그대로 삽입구 밑을 지나 꽂힌다.
+			// 구간마다 멈췄다 다시 출발하면(삽입구 밑에서 서고, 맞춘 뒤 또 서면) 꽂기 직전에 머뭇거리는 것처럼 보인다.
+			// 시각은 이어지는 구간들의 빠르기가 비슷하도록 잡았다 (ACCEL 의 끝 빠르기 = 거리 x 2 / 시간)
+			key(0.31F, Ease.OUT, MAG_AWAY), key(0.45F, Ease.SMOOTH, MAG_AWAY), key(0.55F, Ease.ACCEL, MAG_BELOW),
+			key(0.585F, Ease.LINEAR, MAG_ALIGNED), key(0.61F, Ease.LINEAR, MAG_PUSHED), key(0.64F, Ease.OUT, MAG_SEATED),
 			key(1.00F, Ease.SMOOTH, MAG_SEATED));
 
 	/*
@@ -100,7 +103,8 @@ public final class ReloadAnim {
 	private static final Track CARRY_MAG = new Track(
 			key(0.00F, Ease.SMOOTH, MAG_SEATED), key(0.20F, Ease.SMOOTH, MAG_SEATED), key(0.235F, Ease.IN, CARRY_PULLED),
 			key(0.31F, Ease.OUT, CARRY_FRONT), key(0.39F, Ease.IN, CARRY_AWAY), key(0.44F, Ease.SMOOTH, CARRY_AWAY),
-			key(0.50F, Ease.OUT, CARRY_FRONT), key(0.585F, Ease.SMOOTH, CARRY_BELOW), key(0.61F, Ease.IN, MAG_PUSHED),
+			// (새 탄창도 서지 않고 한 동작으로: 올라와 앞을 지나 그대로 뒤로 가서 꽂힌다)
+			key(0.535F, Ease.ACCEL, CARRY_FRONT), key(0.59F, Ease.LINEAR, CARRY_BELOW), key(0.61F, Ease.LINEAR, MAG_PUSHED),
 			key(0.64F, Ease.OUT, MAG_SEATED), key(1.00F, Ease.SMOOTH, MAG_SEATED));
 
 	private static boolean carry() {
@@ -536,6 +540,98 @@ public final class ReloadAnim {
 	}
 
 	/*
+	 * ---- 화염 방사기의 재장전: 밸브 뭉치 밑에 가로로 물린 연료통을 간다. 탄창처럼 뽑고 꽂는 것이 아니라 돌려서 풀고 돌려서 잠근다.
+	 * 시간표는 ReloadTiming 의 TANK_* (진행도 0~1, 3초). 빈 통이든 남은 통이든 동작은 같다.
+	 *  - 방사기를 얼굴 앞으로 당겨 올린다. 크게 눕히지는 않는다: 팔은 총과 함께 돌므로, 총을 많이 눕히면 팔이 어깨에서 빠진 것처럼 보인다.
+	 *  - 왼손이 통을 감싸 쥐고 손목을 비틀어 돌린다 (통이 제 축을 따라 돈다). 물림이 풀리면 통의 무게가 손에 실리며 아래로 빠진다.
+	 *  - 빈 통을 내려 보내고 새 통을 올린다. 풀린 각도 그대로 자리에 맞춰 밀어 올리고, 반대로 비틀어 잠근다 (딸깍).
+	 *  - 잠긴 통을 한 번 당겨 보고, 방사기를 세워 앞으로 밀어 내며 겨눈다.
+	 * 통이 무거워서 총의 움직임이 소총의 탄창 교체보다 크고 느리다.
+	 */
+	private static final float TANK_UNLOCK = com.ballistic.gun.ReloadTiming.TANK_UNLOCK;
+	private static final float TANK_OUT = com.ballistic.gun.ReloadTiming.TANK_OUT;
+	private static final float TANK_IN = com.ballistic.gun.ReloadTiming.TANK_IN;
+	private static final float TANK_LOCK = com.ballistic.gun.ReloadTiming.TANK_LOCK;
+	/** 통을 돌려 푸는 각도 (도, 통의 축 둘레). */
+	private static final float TANK_TWIST = -78.0F;
+	/** 통이 도는 축 (모델 px): 통의 한가운데. */
+	private static final Vector3f TANK_PIVOT = new Vector3f(8.0F, 6.0F, 7.15F);
+	/** 왼손이 통을 아래에서 감싸 쥔 자세 {x, y, z, 회전x, 회전y, 회전z}. */
+	private static final float[] TANK_HAND = {6.7F, 2.4F, 8.6F, 66.0F, -22.0F, 0.0F};
+	private static final float[] TANK_WORK = {-0.088F, 0.092F, 0.094F, 32.0F, 11.0F, -15.0F};
+	/** 손목을 비트는 힘에 방사기가 반대로 끌려 돈다 / 풀린 통의 무게가 빠져 튀어 오른다. */
+	private static final float[] TANK_WRING = {-0.094F, 0.084F, 0.097F, 30.0F, 14.0F, -26.0F};
+	private static final float[] TANK_LIGHT = {-0.083F, 0.126F, 0.090F, 39.5F, 9.5F, -7.0F};
+	/** 풀린 통을 잡아채는 힘에 방사기가 끌려 내려온다 / 튀어 오른 뒤 한 번 출렁이고 가라앉는다. */
+	private static final float[] TANK_YANK = {-0.092F, 0.068F, 0.098F, 27.0F, 13.5F, -24.0F};
+	private static final float[] TANK_SETTLE = {-0.087F, 0.088F, 0.093F, 31.0F, 11.5F, -16.0F};
+	private static final float[] TANK_WAIT = {-0.082F, 0.084F, 0.090F, 30.0F, 12.0F, -19.0F};
+	private static final float[] TANK_MEET = {-0.088F, 0.070F, 0.094F, 28.5F, 11.5F, -21.0F};
+	/** 무거운 통을 밀어 올리는 힘에 들린다 / 잠그는 손목에 반대쪽으로 돈다 / 당겨 보는 힘에 끌려 내려온다. */
+	private static final float[] TANK_SEAT = {-0.088F, 0.122F, 0.086F, 37.0F, 10.0F, -11.0F};
+	private static final float[] TANK_LOCKED = {-0.084F, 0.100F, 0.092F, 33.0F, 9.0F, -8.0F};
+	private static final float[] TANK_TUG = {-0.088F, 0.074F, 0.095F, 29.0F, 11.0F, -16.0F};
+	private static final Track TANK_GUN = new Track(
+			key(0.00F, Ease.SMOOTH, GUN_REST), key(0.095F, Ease.OUT, TANK_WORK), key(TANK_UNLOCK - 0.055F, Ease.SMOOTH, TANK_WORK),
+			// 빼는 대목: 비틀어 풀고(끌려 돈다) -> 잡아채고(끌려 내려온다) -> 무거운 통이 빠져나가며 크게 튀어 오르고 -> 한 번 출렁여 가라앉는다
+			key(TANK_UNLOCK, Ease.IN, TANK_WRING), key(TANK_OUT + 0.005F, Ease.IN, TANK_YANK), key(TANK_OUT + 0.055F, Ease.OUT, TANK_LIGHT),
+			key(TANK_OUT + 0.115F, Ease.SMOOTH, TANK_SETTLE), key(0.43F, Ease.SMOOTH, TANK_WAIT),
+			key(TANK_IN - 0.05F, Ease.SMOOTH, TANK_MEET), key(TANK_IN, Ease.IN, TANK_SEAT), key(TANK_IN + 0.045F, Ease.OUT, TANK_WORK),
+			key(TANK_LOCK, Ease.IN, TANK_LOCKED), key(TANK_LOCK + 0.04F, Ease.OUT, TANK_WORK), key(0.795F, Ease.IN, TANK_TUG),
+			key(0.83F, Ease.OUT, TANK_WORK), key(0.90F, Ease.SMOOTH, SCAR_READY), key(0.965F, Ease.OUT, SCAR_DRIVE),
+			key(1.00F, Ease.SMOOTH, GUN_REST));
+	/** 통이 자리에서 벗어난 정도 {x, y, z, 회전x, 통의 축 둘레로 돈 각도}. */
+	private static final Track TANK_MAG = new Track(
+			key(0.00F, Ease.SMOOTH, 0, 0, 0, 0, 0), key(TANK_UNLOCK - 0.05F, Ease.SMOOTH, 0, 0, 0, 0, 0),
+			// 힘주어 비틀어 푼다: 물림이 풀리는 순간 조금 지나쳐 돌았다가 돌아오고, 풀린 통은 제 무게로 손에 툭 내려앉는다 (앞이 조금 처진다).
+			// 그다음 잡아채 뺀다: 빠져나오며 앞쪽이 더 숙여진다
+			key(TANK_UNLOCK - 0.006F, Ease.IN, 0, 0, 0, 0, TANK_TWIST * 1.12F),
+			key(TANK_UNLOCK + 0.014F, Ease.OUT, 0, -0.9F, 0.1F, 3.0F, TANK_TWIST),
+			key(TANK_OUT - 0.006F, Ease.SMOOTH, 0, -1.2F, 0.1F, 4.0F, TANK_TWIST),
+			key(TANK_OUT + 0.03F, Ease.IN, 0, -5.8F, 0.5F, 7.0F, TANK_TWIST),
+			// 손을 내리는 대목. 같은 빠르기로 곧게 내리기만 하면 밋밋하다. 통은 무겁다:
+			//  - 빠져나온 통의 무게가 손에 실리는 순간 빠르기가 한 번 죽는다. 통은 왼쪽(쥔 손 쪽)으로 조금 밀려 나오며 앞이 푹 숙여진다
+			//  - 거기서 무게에 끌려 점점 빨라지며 화면 밖으로 떨어진다. 떨어지면서 통이 손목을 따라 더 넘어가고 비틀림이 풀린다
+			// 서는 곳은 없다 (느려질 뿐이다). 길은 완만하게 왼쪽으로 휘는 한 줄이다
+			key(TANK_OUT + 0.062F, Ease.LINEAR, -2.6F, -11.2F, 1.3F, 21.0F, TANK_TWIST * 0.9F),
+			key(TANK_OUT + 0.145F, Ease.GAIN, -7.0F, -42.0F, 8.0F, 44.0F, TANK_TWIST * 0.45F),
+			// 새 통은 같은 길을 거슬러 한 동작으로 올라온다: 화면 밑에서 붙은 빠르기 그대로 자리 밑을 지나 밀려 올라간다.
+			// (구간마다 멈췄다 다시 출발하면 끼우기 직전에 머뭇거리는 것처럼 보인다. 시각은 이어지는 구간의 빠르기가 비슷하게 잡았다)
+			key(0.40F, Ease.SMOOTH, -7.0F, -42.0F, 8.0F, 30.0F, TANK_TWIST * 0.6F),
+			key(TANK_IN - 0.055F, Ease.ACCEL, -2.6F, -16.0F, 2.2F, 9.0F, TANK_TWIST),
+			key(TANK_IN - 0.029F, Ease.LINEAR, -0.5F, -8.4F, 0.8F, 2.0F, TANK_TWIST),
+			key(TANK_IN - 0.016F, Ease.LINEAR, 0, -4.6F, 0.3F, 0, TANK_TWIST), key(TANK_IN, Ease.LINEAR, 0, 0.3F, 0, 0, TANK_TWIST),
+			key(TANK_IN + 0.03F, Ease.OUT, 0, 0, 0, 0, TANK_TWIST), key(TANK_LOCK - 0.045F, Ease.SMOOTH, 0, 0, 0, 0, TANK_TWIST),
+			key(TANK_LOCK, Ease.IN, 0, 0, 0, 0, 0), key(1.00F, Ease.SMOOTH, 0, 0, 0, 0, 0));
+	/** 왼손이 통에 가 있는 정도 / 통을 쥐고 따라가는 정도 / 잠근 뒤 아래로 당겨 보는 높이 (px). */
+	private static final Track TANK_HAND_TO = new Track(
+			key(0.00F, 0), key(0.04F, 0), key(0.14F, Ease.OUT, 1), key(0.83F, 1), key(0.93F, 0), key(1.00F, 0));
+	private static final Track TANK_HAND_FOLLOW = new Track(
+			key(0.00F, 0), key(0.14F, 1), key(0.81F, 1), key(0.83F, 0), key(1.00F, 0));
+	private static final Track TANK_HAND_TUG = new Track(
+			key(0.00F, 0), key(0.765F, 0), key(0.795F, Ease.IN, -0.8F), key(0.825F, Ease.OUT, 0), key(1.00F, 0));
+
+	private static boolean tank() {
+		var player = net.minecraft.client.Minecraft.getInstance().player;
+		return player != null && com.ballistic.gun.Flamethrower.is(player.getMainHandItem());
+	}
+
+	private static GunRefs.Hand tankLeftHand(GunRefs.Hand rest, float progress) {
+		float to = TANK_HAND_TO.sample(progress);
+		float follow = TANK_HAND_FOLLOW.sample(progress);
+		float tug = TANK_HAND_TUG.sample(progress);
+		TANK_MAG.sample(progress, mag);
+		// 통을 돌릴 때 손목만 조금 따라 돈다 (팔 전체가 통을 따라 돌면 팔이 화면을 가로질러 휘둘린다)
+		Vector3f center = new Vector3f(rest.center()).mul(1.0F - to)
+				.add(TANK_HAND[0] * to, TANK_HAND[1] * to, TANK_HAND[2] * to)
+				.add(mag[0] * follow, mag[1] * follow + tug, mag[2] * follow);
+		Vector3f rotation = new Vector3f(rest.rotation()).mul(1.0F - to)
+				.add(TANK_HAND[3] * to, TANK_HAND[4] * to, TANK_HAND[5] * to)
+				.add(mag[3] * follow, 0.0F, mag[4] * follow * 0.3F);
+		return new GunRefs.Hand(center, rotation, rest.armPixelScale());
+	}
+
+	/*
 	 * ---- 펌프 샷건의 재장전 (GunRefs.pump). 숙달된 사수의 재장전이다: 총을 내리지 않고, 손이 총을 떠나 헤매지 않는다.
 	 *  (빈 총이면 먼저) 약실 장전: 받치던 손으로 펌프를 세게 당겨 열고, 탄피 구멍이 위로 오게 총을 왼쪽으로 기울인다.
 	 *             왼손이 셸 하나를 쥐고 총 위를 넘어와 구멍에 던져 넣고, 곧바로 펌프로 돌아가 밀어 닫는다. 이제 한 발은 쏠 수 있다.
@@ -631,9 +727,44 @@ public final class ReloadAnim {
 		return pump == null || pump.bolt() != null ? null : pump;
 	}
 
+	/** 지금 든 총의 노리쇠 (탄을 위에서 넣는 볼트액션일 때만; 탄창을 가는 볼트액션은 magBolt() 가 돌려준다). */
 	private static GunRefs.Pump bolt() {
 		GunRefs.Pump pump = anyPump();
-		return pump == null || pump.bolt() == null ? null : pump;
+		return pump == null || pump.bolt() == null || !perRound() ? null : pump;
+	}
+
+	/**
+	 * 탄창을 가는 볼트액션 (AWM) 의 노리쇠. 재장전은 탄창을 가는 총의 것을 그대로 쓴다 (SCAR 의 동작).
+	 * 빈 총이었으면 약실이 비어 있으므로, 탄창을 다 간 뒤에 쏜 뒤와 똑같은 노리쇠 조작을 한 번 한다
+	 * (ReloadTiming 의 MAG_BOLT_*; 탄창을 다루는 빠르기는 두 경우가 같고 그만큼 더 오래 걸린다).
+	 */
+	private static GunRefs.Pump magBolt() {
+		GunRefs.Pump pump = anyPump();
+		return pump == null || pump.bolt() == null || perRound() ? null : pump;
+	}
+
+	private static boolean perRound() {
+		var player = net.minecraft.client.Minecraft.getInstance().player;
+		return player != null && com.ballistic.gun.ReloadTiming.perRound(player.getMainHandItem().getItem());
+	}
+
+	/** 탄창을 가는 볼트액션의 빈 총 재장전 중인가. */
+	private static boolean magBoltEmpty() {
+		return AmmoState.reloadFromEmpty() && magBolt() != null;
+	}
+
+	/** 탄창을 가는 볼트액션: 탄창을 다루는 트랙을 읽을 자리 (빈 총 재장전은 더 길다; 그 비율만큼 늘려 읽고 끝에서 멈춘다). */
+	private static float magBoltPhase(float progress) {
+		return magBoltEmpty() ? Math.min(progress / com.ballistic.gun.ReloadTiming.MAG_BOLT_SCALE, 1.0F) : progress;
+	}
+
+	/** 탄창을 가는 볼트액션의 빈 총 재장전에서, 끝의 노리쇠 조작이 "쏜 뒤 몇 밀리초" 에 해당하는가. 그 밖에는 음수. */
+	private static float magBoltMs(GunRefs.Pump pump) {
+		float progress = AmmoState.reloadProgress();
+		if (progress < 0.0F || !AmmoState.reloadFromEmpty()) {
+			return -1.0F;
+		}
+		return (progress * AmmoState.reloadSeconds() - com.ballistic.gun.ReloadTiming.MAG_BOLT_CYCLE) * 1000.0F + pump.delayMs();
 	}
 
 	private static GunRefs.Pump anyPump() {
@@ -723,6 +854,11 @@ public final class ReloadAnim {
 	/** 볼트액션 재장전 중 오른손이 노리쇠 손잡이에 가 있는 정도. 그 밖에는 0. */
 	public static float boltReach() {
 		float progress = AmmoState.reloadProgress();
+		GunRefs.Pump magBolt = progress < 0.0F ? null : magBolt();
+		if (magBolt != null) {
+			float ms = magBoltMs(magBolt);
+			return ms < 0.0F ? 0.0F : GunAnim.boltReachAt(magBolt, ms);
+		}
 		if (progress < 0.0F || bolt() == null) {
 			return 0.0F;
 		}
@@ -769,6 +905,11 @@ public final class ReloadAnim {
 	/** 빈 총 재장전의 약실 장전 동안 펌프가 당겨진 정도 (0 = 앞, 1 = 끝까지 뒤). 그 밖에는 0. */
 	public static float pumpPulled() {
 		float progress = AmmoState.reloadProgress();
+		GunRefs.Pump magBolt = progress < 0.0F ? null : magBolt();
+		if (magBolt != null) {
+			float ms = magBoltMs(magBolt);
+			return ms < 0.0F ? 0.0F : magBolt.pulled(ms);
+		}
 		if (progress >= 0.0F && bolt() != null) {
 			float t = karTime(progress);
 			return t < 0.0F ? 1.0F : KAR_BOLT.sample(t);
@@ -1368,7 +1509,11 @@ public final class ReloadAnim {
 		/** 빠르게 출발해 천천히 멈춘다 (뻗기·튕겨 나오기). */
 		OUT,
 		/** 같은 빠르기로 지나간다 (앞뒤 구간과 끊기지 않고 이어지는 중간 구간). */
-		LINEAR;
+		LINEAR,
+		/** 서 있다가 점점 빨라져서, 그 빠르기 그대로 다음 구간(LINEAR)으로 넘어간다. 끝의 빠르기는 구간 평균의 두 배다. */
+		ACCEL,
+		/** 움직이던 채로 들어와서 더 빨라진다 (서지 않는다): 처음은 구간 평균의 0.4배, 끝은 1.6배의 빠르기. 무게에 끌려 떨어지는 것. */
+		GAIN;
 
 		float apply(float t) {
 			return switch (this) {
@@ -1376,6 +1521,8 @@ public final class ReloadAnim {
 				case IN -> t * t * t;
 				case OUT -> 1.0F - (1.0F - t) * (1.0F - t) * (1.0F - t);
 				case LINEAR -> t;
+				case ACCEL -> t * t;
+				case GAIN -> t * (0.4F + 0.6F * t);
 			};
 		}
 	}
@@ -1437,7 +1584,9 @@ public final class ReloadAnim {
 		float progress = AmmoState.reloadProgress();
 		if (progress >= 0.0F) {
 			boolean empty = AmmoState.reloadFromEmpty();
-			if (cylinder() != null) {
+			if (tank()) {
+				TANK_GUN.sample(progress, gun);
+			} else if (cylinder() != null) {
 				revPhase(progress, revPhase);
 				revTrack(REV_GUN_OPEN, AmmoState.reloadBulk() ? REV_GUN_BULK : REV_GUN_EACH, REV_GUN_CLOSE).sample(revPhase[1], gun);
 			} else if (breakRefs() != null) {
@@ -1461,6 +1610,9 @@ public final class ReloadAnim {
 				} else {
 					(press() ? SCAR_GUN_TACTICAL : AK_GUN_TACTICAL).sample(magPhase(progress, empty), gun);
 				}
+			} else if (magBolt() != null) {
+				// 빈 총이어도 탄창을 다루는 자세는 같다. 다 갈고 돌아와 겨눈 자세에서 노리쇠를 조작한다 (그 충격은 GunAnim 이 낸다)
+				(press() ? SCAR_GUN_TACTICAL : GUN_TACTICAL).sample(magBoltPhase(progress), gun);
 			} else {
 				boolean press = press();
 				(empty ? (press ? SCAR_GUN_EMPTY : GUN_EMPTY) : (press ? SCAR_GUN_TACTICAL : GUN_TACTICAL)).sample(progress, gun);
@@ -1545,12 +1697,21 @@ public final class ReloadAnim {
 			matrix.identity();
 			return;
 		}
+		if (tank()) {
+			// 연료통: 제 축(길이 방향)을 따라 돌며 풀리고 잠긴다
+			TANK_MAG.sample(progress, mag);
+			matrix.translation((TANK_PIVOT.x() + mag[0]) * PX, (TANK_PIVOT.y() + mag[1]) * PX, (TANK_PIVOT.z() + mag[2]) * PX)
+					.rotateX((float) Math.toRadians(mag[3]))
+					.rotateZ((float) Math.toRadians(mag[4]))
+					.translate(-TANK_PIVOT.x() * PX, -TANK_PIVOT.y() * PX, -TANK_PIVOT.z() * PX);
+			return;
+		}
 		if (slapEmpty()) {
 			MAG.sample(slapPhase(progress), mag);
 		} else if (rack()) {
 			(press() ? MAG : AK_MAG).sample(magPhase(progress, AmmoState.reloadFromEmpty()), mag);
 		} else {
-			(carry() ? CARRY_MAG : MAG).sample(progress, mag);
+			(carry() ? CARRY_MAG : MAG).sample(magBoltPhase(progress), mag);
 		}
 		tilt(mag);
 		Vector3f offset = offset();
@@ -1592,6 +1753,9 @@ public final class ReloadAnim {
 		if (progress < 0.0F) {
 			return rest;
 		}
+		if (tank()) {
+			return tankLeftHand(rest, progress);
+		}
 		GunRefs.Cylinder cylinder = cylinder();
 		if (cylinder != null) {
 			return revolverLeftHand(rest, progress, cylinder);
@@ -1609,6 +1773,11 @@ public final class ReloadAnim {
 			return breakLeftHand(rest, progress, breakAction);
 		}
 		boolean empty = AmmoState.reloadFromEmpty();
+		if (magBolt() != null) {
+			// 탄창을 가는 볼트액션: 빈 총이어도 왼손은 탄창만 갈고 돌아간다 (노리쇠는 오른손이 조작한다)
+			progress = magBoltPhase(progress);
+			empty = false;
+		}
 		if (empty) {
 			GunRefs.Slap slap = slapRefs();
 			if (slap != null) {
@@ -1674,7 +1843,7 @@ public final class ReloadAnim {
 		com.ballistic.gun.ReloadTiming.Profile timing = AmmoState.reloadProfile();
 		boolean rackEmpty = rack() && AmmoState.reloadFromEmpty();
 		boolean slapEmpty = slapEmpty();
-		float busy = (rackEmpty ? AK_BUSY_EMPTY : slapEmpty ? MP5_BUSY_EMPTY : BUSY).sample(progress);
+		float busy = (rackEmpty ? AK_BUSY_EMPTY : slapEmpty ? MP5_BUSY_EMPTY : BUSY).sample(magBoltPhase(progress));
 		float[] idle = amount.idle();
 		out[0] = noise(seconds, 0.0F) * idle[0] * busy;
 		out[1] = noise(seconds, 1.7F) * idle[1] * busy;
@@ -1682,7 +1851,7 @@ public final class ReloadAnim {
 		out[3] = noise(seconds, 5.3F) * idle[3] * busy;
 		out[4] = noise(seconds, 7.9F) * idle[3] * busy;
 		out[5] = 0.0F;
-		addImpulse(out, amount.grab(), impulse((progress - (slapEmpty ? mpMag(GRAB) : GRAB * (rackEmpty ? AK_SCALE : 1.0F))) * duration, 7.0F * amount.rate(), 11.0F * amount.rate()));
+		addImpulse(out, amount.grab(), impulse((progress - (slapEmpty ? mpMag(GRAB) : GRAB * (rackEmpty ? AK_SCALE : magBoltEmpty() ? com.ballistic.gun.ReloadTiming.MAG_BOLT_SCALE : 1.0F))) * duration, 7.0F * amount.rate(), 11.0F * amount.rate()));
 		addImpulse(out, amount.magOut(), impulse((progress - timing.magOut()) * duration, 6.0F * amount.rate(), 9.0F * amount.rate()));
 		addImpulse(out, amount.magIn(), impulse((progress - timing.magIn()) * duration, 8.0F * amount.rate(), 8.0F * amount.rate()));
 		// 한 발씩 넣는 총: 둘째 탄부터도 넣을 때마다 조금씩 흔들린다

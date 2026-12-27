@@ -107,6 +107,12 @@ public final class ModItems {
 	 */
 	public static final Item KAR98K = register("kar98k", GunItem::new,
 			new Item.Properties().stacksTo(1).component(ModComponents.AMMO, 5));
+	/**
+	 * AWM: 7.62mm 볼트액션 저격총. Kar98k 보다 한 발이 세고 탄이 빠르며 멀리 가지만, 노리쇠 조작이 조금 더 느리고 지향 사격은 거의 맞지 않는다.
+	 * 5발 상자 탄창을 갈아 끼운다. 조준기와 총구 파츠를 달 수 있다.
+	 */
+	public static final Item AWM = register("awm", GunItem::new,
+			new Item.Properties().stacksTo(1).component(ModComponents.AMMO, 5));
 	/** 12게이지 셸 (산탄). 한 칸에 60발까지 겹친다. */
 	public static final Item AMMO_12G = register("ammo_12g", Item::new, new Item.Properties().stacksTo(60));
 	/** .45 ACP 탄약 (권총탄). 한 칸에 60발까지 겹친다. */
@@ -166,6 +172,10 @@ public final class ModItems {
 	public static final Item EXT_MAGAZINE_SMG = register("ext_magazine_smg",
 			p -> new MagazineItem(p, 40, java.util.Set.of(MP5, VECTOR, UMP45)), new Item.Properties().stacksTo(1));
 
+	/** 대용량 탄창 (SR): 저격총의 기본 탄창 대신 끼우는 긴 탄창. AWM 에는 5발 대신 7발. 소총에는 맞지 않는다. */
+	public static final Item EXT_MAGAZINE_SR = register("ext_magazine_sr",
+			p -> new MagazineItem(p, java.util.Map.of(AWM, 7)), new Item.Properties().stacksTo(1));
+
 	/** 대용량 탄창 (권총): 권총의 기본 탄창 대신 끼우는 긴 탄창. 손잡이 밑으로 길게 나온다. 용량은 총마다 다르다 (기본보다 3~5발 많다). */
 	public static final Item EXT_MAGAZINE_PISTOL = register("ext_magazine_pistol",
 			p -> new MagazineItem(p, java.util.Map.of(BERETTA, 20, GLOCK17, 22, M1911, 10, DEAGLE, 9)), new Item.Properties().stacksTo(1));
@@ -204,6 +214,15 @@ public final class ModItems {
 	 * 탄의 공기저항 (1/블록). 속도가 거리에 따라 e^(-drag × 거리) 로 준다 (Ballistics).
 	 * 5.56mm 는 300m 에서 총구 속도의 약 2/3, 7.62×39mm 는 약 3/5 가 남는 값이다.
 	 */
+	/**
+	 * 화염 방사기: 탄 대신 불줄기를 뿜는다 (com.ballistic.gun.Flamethrower). 약 12블록까지 닿고, 닿은 것은 타면서 불이 붙는다.
+	 * 연료 100 단위를 10초에 쓴다. 연료통 하나로 가득 채운다. 파츠는 달 수 없다.
+	 */
+	public static final Item FLAMETHROWER = register("flamethrower", GunItem::new,
+			new Item.Properties().stacksTo(1).component(ModComponents.AMMO, 100));
+	/** 연료통: 화염 방사기의 연료. 하나가 한 통 가득이다. */
+	public static final Item FUEL_CANISTER = register("fuel_canister", Item::new, new Item.Properties().stacksTo(16));
+
 	private static final float DRAG_556 = 0.00135F;
 	private static final float DRAG_762 = 0.0017F;
 	/** 9mm 권총탄: 뭉툭해서 속도를 빨리 잃는다 (100m 에서 총구 속도의 약 85%). */
@@ -212,6 +231,8 @@ public final class ModItems {
 	private static final float DRAG_45 = 0.0009F;
 
 	public static void init() {
+		// AWM 은 처음에 awp 라는 이름으로 나갔다. 그 이름으로 저장된 아이템이 사라지지 않게 옛 이름을 새 이름으로 읽는다
+		BuiltInRegistries.ITEM.addAlias(Ballistic.id("awp"), Ballistic.id("awm"));
 		// HK416: 분당 800발, 한 발 2.5 피해, 사거리 120블록, 30발 탄창, 재장전 2.3초
 		// ---- 재장전 시간표 (소리가 나는 순간과 그 소리). 총마다 다르다
 		// HK416: 탄창 뽑기 -> 꽂기 -> 바닥 치기 -> (빈 총이면) 노리쇠 멈치를 쳐서 전진. 빈 총이어도 걸리는 시간은 같다
@@ -306,6 +327,27 @@ public final class ModItems {
 				ReloadTiming.BOLT_TICKS, kar98k, kar98k,
 				java.util.Set.of(ModComponents.SIGHT, ModComponents.MUZZLE)));
 		com.ballistic.gun.FireMode.registerSemiOnly(KAR98K);
+		// AWM: 볼트액션 (분당 50발까지), 한 발 12 피해, 사거리 320블록, 5발 탄창 (대용량 7발). 탄속 850m/s, 공기저항이 작다.
+		// 재장전: 탄창을 간다 (SCAR 와 같은 동작, 2.3초). 빈 총이었으면 약실이 비어 있으므로 그 뒤에 노리쇠를 한 번 조작한다 (2.9초).
+		// 총성과 노리쇠 소리는 아직 제 것이 없어 Kar98k 의 것을 빌려 쓴다
+		ReloadTiming.registerCycle(AWM, kar98kBolt);
+		float awmScale = ReloadTiming.MAG_BOLT_SCALE;
+		ReloadTiming.Profile awmEmpty = new ReloadTiming.Profile(ReloadTiming.MAG_OUT * awmScale, ReloadTiming.MAG_IN * awmScale,
+				2.0F, 2.0F, List.of(
+						new ReloadTiming.Cue(ReloadTiming.MAG_OUT * awmScale, ReloadTiming.MAG_OUT_LEAD, ModSounds.HK416_MAG_OUT,
+								ModSounds.HK416_MAG_OUT_LOCAL, 1.0F, 1.0F, false),
+						new ReloadTiming.Cue(ReloadTiming.MAG_IN * awmScale, ReloadTiming.MAG_IN_LEAD, ModSounds.HK416_MAG_IN,
+								ModSounds.HK416_MAG_IN_LOCAL, 1.0F, 1.0F, false),
+						new ReloadTiming.Cue(ReloadTiming.magBoltEmpty(ReloadTiming.MAG_BOLT_CYCLE), 0.005F, ModSounds.KAR98K_BOLT_BACK,
+								ModSounds.KAR98K_BOLT_BACK_LOCAL, 1.0F, 1.0F, true),
+						new ReloadTiming.Cue(ReloadTiming.magBoltEmpty(ReloadTiming.MAG_BOLT_FORWARD), 0.0F, ModSounds.KAR98K_BOLT_FORWARD,
+								ModSounds.KAR98K_BOLT_FORWARD_LOCAL, 1.0F, 1.0F, true)));
+		GunStats.register(AWM, new GunStats(50.0F, 12.0F, 320.0, 850.0F, 0.0009F, 4.2F, 0.0F, 5.6F, 5.6F, 5, ReloadTiming.MAG_BOLT_TICKS, AMMO_762,
+				ModSounds.AWM_FIRE, ModSounds.AWM_FIRE_LOCAL,
+				ModSounds.AWM_FIRE_SUPPRESSED, ModSounds.AWM_FIRE_SUPPRESSED_LOCAL,
+				ReloadTiming.MAG_BOLT_EMPTY_TICKS, ak, awmEmpty,
+				java.util.Set.of(ModComponents.SIGHT, ModComponents.MUZZLE, ModComponents.MAGAZINE)));
+		com.ballistic.gun.FireMode.registerSemiOnly(AWM);
 		// 바렛 M82: 단발 전용 (분당 100발까지), 한 발 16 피해, 사거리 400블록, 10발 탄창. 탄속 850m/s, 무거운 탄이라 속도를 거의 잃지 않는다.
 		// 지향 사격은 크게 퍼진다. 재장전은 AKM 과 같은 방식, 같은 시간이다.
 		GunStats.register(BARRETT, new GunStats(100.0F, 16.0F, 400.0, 850.0F, 0.0006F, 5.0F, 0.0F, 7.0F, 7.0F, 10, ReloadTiming.AK_TICKS, AMMO_50,
@@ -315,10 +357,31 @@ public final class ModItems {
 				java.util.Set.of(ModComponents.SIGHT)));
 		com.ballistic.gun.FireMode.registerSemiOnly(BARRETT);
 		// 저격용 소총: 정조준하면 총구 들림이 지향 사격의 35% 로 준다
-		for (Item sniper : new Item[] {SKS, SVD, KAR98K, BARRETT}) {
+		for (Item sniper : new Item[] {SKS, SVD, KAR98K, AWM, BARRETT}) {
 			com.ballistic.gun.FireMode.registerAimFlip(sniper, 0.35F);
 		}
 		GunItem.registerNoChamber(KAR98K);
+		// 화염 방사기: 분당 600 단위(초당 10)의 연료를 쓴다. 한 통 100 단위. 피해·사거리·불줄기의 움직임은 Flamethrower 와 FlamePuff 가 정한다
+		// (여기의 피해·사거리·탄속·탄퍼짐·반동은 쓰이지 않는다)
+		// 연료통 교체 (3초): 돌려 푸는 순간과 돌려 잠그는 순간의 딸깍, 통이 빠지고 들어가는 소리 (소리는 소총의 것을 낮춰 쓴다: 통이 크고 무겁다)
+		ReloadTiming.Profile tank = new ReloadTiming.Profile(ReloadTiming.TANK_OUT, ReloadTiming.TANK_IN, ReloadTiming.TANK_LOCK,
+				ReloadTiming.TANK_LOCK, List.of(
+						new ReloadTiming.Cue(ReloadTiming.TANK_UNLOCK, ReloadTiming.MAG_TAP_LEAD, ModSounds.HK416_MAG_TAP,
+								ModSounds.HK416_MAG_TAP_LOCAL, 0.6F, 0.8F, false),
+						new ReloadTiming.Cue(ReloadTiming.TANK_OUT, ReloadTiming.MAG_OUT_LEAD, ModSounds.HK416_MAG_OUT,
+								ModSounds.HK416_MAG_OUT_LOCAL, 1.0F, 0.78F, false),
+						new ReloadTiming.Cue(ReloadTiming.TANK_IN, ReloadTiming.MAG_IN_LEAD, ModSounds.HK416_MAG_IN,
+								ModSounds.HK416_MAG_IN_LOCAL, 1.0F, 0.78F, false),
+						new ReloadTiming.Cue(ReloadTiming.TANK_LOCK, ReloadTiming.MAG_TAP_LEAD, ModSounds.HK416_MAG_TAP,
+								ModSounds.HK416_MAG_TAP_LOCAL, 0.8F, 0.72F, false)));
+		GunStats.register(FLAMETHROWER, new GunStats(600.0F, 0.6F, 12.0, 30.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 100, ReloadTiming.TANK_TICKS, FUEL_CANISTER,
+				ModSounds.FLAMETHROWER_FIRE, ModSounds.FLAMETHROWER_FIRE_LOCAL,
+				ModSounds.FLAMETHROWER_FIRE, ModSounds.FLAMETHROWER_FIRE_LOCAL,
+				ReloadTiming.TANK_TICKS, tank, tank, java.util.Set.of()));
+		GunStats.registerAmmoUnits(FLAMETHROWER, 100);
+		GunItem.registerNoChamber(FLAMETHROWER);
+		com.ballistic.gun.FireMode.registerAutoOnly(FLAMETHROWER);
+		com.ballistic.gun.Flamethrower.register(FLAMETHROWER);
 		// SCAR-L: 분당 625발, 한 발 3 피해, 사거리 120블록, 30발 탄창. 느리게 쏘는 대신 반동과 탄퍼짐이 HK416 보다 작다.
 		// 재장전: 탄창과 걸리는 시간은 HK416 과 같고 동작이 다르다 (당겨 확인, 엄지로 노리쇠 멈치; ReloadAnim 의 "press")
 		GunStats.register(SCAR, new GunStats(625.0F, 3.0F, 120.0, 870.0F, DRAG_556, 1.8F, 0.0F, 1.75F, 1.75F, 30, 46, AMMO_556,
@@ -474,7 +537,9 @@ public final class ModItems {
 					output.accept(SKS);
 					output.accept(SVD);
 					output.accept(KAR98K);
+					output.accept(AWM);
 					output.accept(BARRETT);
+					output.accept(FLAMETHROWER);
 					output.accept(MP5);
 					output.accept(VECTOR);
 					output.accept(UMP45);
@@ -491,6 +556,7 @@ public final class ModItems {
 					output.accept(AMMO_762);
 					output.accept(AMMO_50);
 					output.accept(AMMO_12G);
+					output.accept(FUEL_CANISTER);
 					output.accept(RED_DOT);
 					output.accept(HOLO_SIGHT);
 					output.accept(SCOPE_2X);
@@ -503,6 +569,7 @@ public final class ModItems {
 					output.accept(ANGLED_GRIP);
 					output.accept(EXT_MAGAZINE);
 					output.accept(EXT_MAGAZINE_SMG);
+					output.accept(EXT_MAGAZINE_SR);
 					output.accept(EXT_MAGAZINE_PISTOL);
 					output.accept(SUPPRESSOR);
 					output.accept(COMPENSATOR);

@@ -33,6 +33,7 @@
 	"item.ballistic.angled_grip": "Angled Grip",
 	"item.ballistic.ext_magazine": "Extended Magazine (AR, DMR)",
 	"item.ballistic.ext_magazine_smg": "Extended Magazine (SMG)",
+	"item.ballistic.ext_magazine_sr": "Extended Magazine (SR)",
 	"item.ballistic.ext_magazine_pistol": "Extended Magazine (Pistol)",
 	"tooltip.ballistic.magazine": "Magazine: %s",
 	"tooltip.ballistic.capacity": "Capacity %s rounds",
@@ -52,6 +53,7 @@
 	"item.ballistic.akm": "AKM",
 	"item.ballistic.sks": "SKS",
 	"item.ballistic.kar98k": "Kar98k",
+	"item.ballistic.awm": "AWM",
 	"item.ballistic.barrett": "Barrett M82",
 	"item.ballistic.ammo_50": ".50 BMG Ammo",
 	"item.ballistic.svd": "SVD Dragunov",
@@ -72,5 +74,9 @@
 	"item.ballistic.ammo_12g": "12 Gauge Shells",
 	"item.ballistic.ammo_45": ".45 ACP Ammo",
 	"item.ballistic.ammo_9mm": "9mm Ammo",
-	"item.ballistic.ammo_762": "7.62mm Ammo"
+	"item.ballistic.ammo_762": "7.62mm Ammo",
+	"item.ballistic.flamethrower": "Flamethrower",
+	"item.ballistic.fuel_canister": "Fuel Canister",
+	"death.attack.ballistic.flame": "%1$s was burned to a crisp",
+	"death.attack.ballistic.flame.player": "%1$s was torched by %2$s"
 }

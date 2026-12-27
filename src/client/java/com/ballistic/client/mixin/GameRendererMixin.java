@@ -29,6 +29,7 @@ public class GameRendererMixin {
 		// 불빛을 먼저: 안개는 자기 자리의 밝기로 따로 그려진다
 		MuzzleLight.render(camera, viewProjection);
 		BloodMist.render(camera, viewProjection);
+		com.ballistic.client.render.FlameStream.render(camera, viewProjection);
 	}
 
 	/** 총을 다 그린 직후: 스코프 렌즈 안에 확대된 장면을 덧그린다. */

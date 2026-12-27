@@ -157,6 +157,11 @@ if __name__ == "__main__":
         fit_gun("svd", ["svd", "svd_bolt", "svd_magazine", "svd_iron_sights"], _hidden, side_only=_hidden)
     if os.path.exists(os.path.join(MODELS, "barrett.json")):
         fit_gun("barrett", ["barrett", "barrett_bolt", "barrett_magazine", "barrett_iron_sights", "barrett_brake"])
+    if os.path.exists(os.path.join(MODELS, "awm.json")):
+        fit_gun("awm", ["awm", "awm_bolt", "awm_magazine", "awm_iron_sights", "awm_brake"], ["awm_ext_magazine"],
+                side_only=["awm_ext_magazine"])
+    if os.path.exists(os.path.join(MODELS, "flamethrower.json")):
+        fit_gun("flamethrower", ["flamethrower", "flamethrower_magazine"])
     if os.path.exists(os.path.join(MODELS, "kar98k.json")):
         fit_gun("kar98k", ["kar98k", "kar98k_bolt", "kar98k_iron_sights"], ["kar98k_rail"], side_only=["kar98k_rail"])
     if os.path.exists(os.path.join(MODELS, "double_barrel.json")):

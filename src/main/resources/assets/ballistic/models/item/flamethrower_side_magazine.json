@@ -1,0 +1,22 @@
+{
+	"parent": "ballistic:item/flamethrower_magazine",
+	"display": {
+		"gui": {
+			"rotation": [
+				0,
+				90,
+				0
+			],
+			"translation": [
+				5.736,
+				1.142,
+				0
+			],
+			"scale": [
+				2.9952,
+				2.9952,
+				2.9952
+			]
+		}
+	}
+}

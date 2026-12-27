@@ -186,12 +186,14 @@ public final class GunReload {
 		}
 		Inventory inventory = player.getInventory();
 		int taken = 0;
+		// 탄약 아이템 하나가 여러 발 몫인 총 (연료통): 모자란 만큼을 채우는 데 드는 개수만 쓴다. 남는 몫은 버려진다
+		int units = GunStats.ammoUnits(gun.getItem());
 		for (int slot = 0; slot < inventory.getContainerSize() && taken < need; slot++) {
 			ItemStack stack = inventory.getItem(slot);
 			if (stack.is(stats.ammo())) {
-				int take = Math.min(need - taken, stack.getCount());
+				int take = Math.min((need - taken + units - 1) / units, stack.getCount());
 				stack.shrink(take);
-				taken += take;
+				taken = Math.min(need, taken + take * units);
 			}
 		}
 		if (taken > 0) {
