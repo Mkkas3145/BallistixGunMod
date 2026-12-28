@@ -1,0 +1,1 @@
+{"model": {"type": "minecraft:composite", "models": [{"type": "minecraft:model", "model": "ballistic:item/choco_pie_body"}, {"type": "minecraft:model", "model": "ballistic:item/choco_pie_flap"}, {"type": "minecraft:model", "model": "ballistic:item/choco_pie_piece"}]}}

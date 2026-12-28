@@ -21,6 +21,7 @@ public class Ballistic implements ModInitializer {
 	public void onInitialize() {
 		ModComponents.init();
 		ModItems.init();
+		com.ballistic.item.TransfusionItem.init();
 		ModSounds.init();
 		PayloadTypeRegistry.serverboundPlay().register(FirePayload.TYPE, FirePayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ReloadPayload.TYPE, ReloadPayload.CODEC);

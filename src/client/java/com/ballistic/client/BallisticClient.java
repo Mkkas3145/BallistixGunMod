@@ -17,6 +17,7 @@ public class BallisticClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		ClientTickEvents.END_CLIENT_TICK.register(AimState::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(BatSwing::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(com.ballistic.client.sound.MedicalSounds::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(SprintState::tick);
 		// 파츠 화면
 		net.minecraft.client.gui.screens.MenuScreens.register(

@@ -119,7 +119,30 @@ def fit_gun(gun, shown, hidden=(), side_only=()):
             f.write(new)
 
 
+MELEE = ("wooden_bat", "iron_bat", "crowbar", "machete", "combat_knife", "katana", "sledgehammer", "fire_axe",
+         "field_shovel", "steel_pipe")
+
+
+def fit_melee(name):
+    """근접무기 하나의 display.gui 를 다시 계산해 써 넣는다. 보는 방향(대각선으로 눕힌 각도)은 모델에 적힌 그대로 두고,
+    그 방향에서 칸에 꽉 차도록 배율과 위치만 맞춘다."""
+    path = os.path.join(MODELS, name + ".json")
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    model = json.loads(text)
+    before = model["display"]["gui"]
+    gui = fit(corners(model["elements"]), before["rotation"])
+    print(name, before["scale"][0], "->", gui["scale"][0], gui["translation"])
+    new, n = re.subn(r'"gui"\s*:\s*\{[^{}]*\}', '"gui":' + json.dumps(gui, separators=(",", ":")), text)
+    assert n == 1, name
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(new)
+
+
 if __name__ == "__main__":
+    for _name in MELEE:
+        if os.path.exists(os.path.join(MODELS, _name + ".json")):
+            fit_melee(_name)
     fit_gun("hk416", ["hk416", "hk416_bolt", "hk416_dust_cover", "hk416_charging_handle", "hk416_magazine", "hk416_trigger",
                       "hk416_selector", "hk416_iron_sights", "hk416_stock"], ["hk416_casing", "hk416_muzzle_flash"])
     if os.path.exists(os.path.join(MODELS, "akm.json")):

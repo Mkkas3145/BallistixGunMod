@@ -166,6 +166,26 @@ public final class ModSounds {
 	public static final SoundEvent FLAMETHROWER_FIRE = register("gun.flamethrower.fire", FLAME_RANGE);
 	public static final SoundEvent FLAMETHROWER_FIRE_LOCAL = register("gun.flamethrower.fire_local", FLAME_RANGE);
 
+	public static final SoundEvent MEDICAL_UNCLIP_LOCAL = register("medical.unclip_local", 8.0F);
+	public static final SoundEvent MEDICAL_UNCLIP = register("medical.unclip", 8.0F);
+	public static final SoundEvent MEDICAL_SNAP_LOCAL = register("medical.snap_local", 8.0F);
+	public static final SoundEvent MEDICAL_SNAP = register("medical.snap", 8.0F);
+	public static final SoundEvent MEDICAL_RUSTLE_LOCAL = register("medical.rustle_local", 8.0F);
+	public static final SoundEvent MEDICAL_RUSTLE = register("medical.rustle", 8.0F);
+	public static final SoundEvent MEDICAL_SLIDE_LOCAL = register("medical.slide_local", 8.0F);
+	public static final SoundEvent MEDICAL_SLIDE = register("medical.slide", 8.0F);
+	public static final SoundEvent MEDICAL_PRESS_LOCAL = register("medical.press_local", 8.0F);
+	public static final SoundEvent MEDICAL_PRESS = register("medical.press", 8.0F);
+	public static final SoundEvent TOURNIQUET = register("medical.tourniquet", 8.0F);
+	public static final SoundEvent TOURNIQUET_LOCAL = register("medical.tourniquet_local", 8.0F);
+	public static final SoundEvent PAINKILLER = register("medical.painkiller", 8.0F);
+	public static final SoundEvent PAINKILLER_LOCAL = register("medical.painkiller_local", 8.0F);
+	public static final SoundEvent DRY_FIRE = register("gun.dry_fire", RELOAD_RANGE);
+	public static final SoundEvent BANDAGE_START_LOCAL = register("bandage.start_local", 8.0F);
+	public static final SoundEvent BANDAGE_WRAP_LOCAL = register("bandage.wrap_local", 8.0F);
+	public static final SoundEvent BANDAGE_START = register("bandage.start", 8.0F);
+	public static final SoundEvent BANDAGE_WRAP = register("bandage.wrap", 8.0F);
+
 	private ModSounds() {
 	}
 

@@ -1,0 +1,1 @@
+{"model": {"type": "minecraft:composite", "models": [{"type": "minecraft:model", "model": "ballistic:item/gummy_body"}, {"type": "minecraft:model", "model": "ballistic:item/gummy_seal"}, {"type": "minecraft:model", "model": "ballistic:item/gummy_piece"}]}}

@@ -1,0 +1,1 @@
+{"model": {"type": "minecraft:composite", "models": [{"type": "minecraft:model", "model": "ballistic:item/beer_body"}, {"type": "minecraft:model", "model": "ballistic:item/beer_tab"}, {"type": "minecraft:model", "model": "ballistic:item/beer_opening"}]}}

@@ -1,0 +1,1 @@
+{"model": {"type": "minecraft:composite", "models": [{"type": "minecraft:model", "model": "ballistic:item/canned_corn_body"}, {"type": "minecraft:model", "model": "ballistic:item/canned_corn_lid"}, {"type": "minecraft:model", "model": "ballistic:item/canned_corn_contents"}, {"type": "minecraft:model", "model": "ballistic:item/canned_corn_ring"}]}}

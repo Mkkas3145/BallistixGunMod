@@ -1,0 +1,1 @@
+{"model": {"type": "minecraft:composite", "models": [{"type": "minecraft:model", "model": "ballistic:item/canned_ham_body"}, {"type": "minecraft:model", "model": "ballistic:item/canned_ham_lid"}, {"type": "minecraft:model", "model": "ballistic:item/canned_ham_contents"}, {"type": "minecraft:model", "model": "ballistic:item/canned_ham_ring"}]}}

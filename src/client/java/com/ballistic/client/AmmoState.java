@@ -217,7 +217,12 @@ public final class AmmoState {
 			stopEarly(player);
 			return;
 		}
-		play(player, SoundEvents.DISPENSER_FAIL, 0.6F, 1.8F);
+		if (hasRound()) {
+			// 연료가 있지만 물속에서 점화되지 않은 경우
+			play(player, SoundEvents.DISPENSER_FAIL, 0.6F, 1.8F);
+		} else {
+			play(player, ModSounds.DRY_FIRE, 0.8F, 1.0F);
+		}
 		tryReload(player);
 	}
 

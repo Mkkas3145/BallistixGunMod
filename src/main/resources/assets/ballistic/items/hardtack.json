@@ -1,0 +1,1 @@
+{"model": {"type": "minecraft:composite", "models": [{"type": "minecraft:model", "model": "ballistic:item/hardtack_body"}, {"type": "minecraft:model", "model": "ballistic:item/hardtack_seal"}, {"type": "minecraft:model", "model": "ballistic:item/hardtack_piece"}]}}

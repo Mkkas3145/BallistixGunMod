@@ -2,6 +2,10 @@ package com.ballistic.client.mixin;
 
 import com.ballistic.client.render.GunRefs;
 import com.ballistic.client.BatSwing;
+import com.ballistic.client.render.MedicalAnim;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import org.jspecify.annotations.Nullable;
@@ -41,10 +45,39 @@ public class MinecraftMixin {
 		return down && !this.ballistic$holdingGun() && !BatSwing.holding(this.player);
 	}
 
+	@Unique
+	private boolean ballistic$ignoreHeldUse;
+
+	@Unique
+	private boolean ballistic$usingMedical() {
+		return player != null && player.isUsingItem() && MedicalAnim.isMedical(player.getUseItem().getItem());
+	}
+
+	// 사용 중에는 새 클릭만 바닐라의 사용 중단 경로로 보낸다.
+	// 완료하거나 취소한 뒤에도 누르고 있으면 자동으로 다음 아이템을 쓰지 않는다.
+	@WrapOperation(method = "handleKeybinds", at = @At(value = "INVOKE",
+			target = "Lnet/minecraft/client/KeyMapping;isDown()Z"))
+	private boolean ballistic$toggleMedical(KeyMapping key, Operation<Boolean> original) {
+		boolean down = original.call(key);
+		if (key != Minecraft.getInstance().options.keyUse) return down;
+		if (!down) ballistic$ignoreHeldUse = false;
+		if (ballistic$usingMedical()) {
+			ballistic$ignoreHeldUse = down;
+			return !key.consumeClick();
+		}
+		return down && !ballistic$ignoreHeldUse;
+	}
+
 	/** 총을 주 손에 들고 있으면 우클릭은 정조준 전환에만 쓰고, 블록·아이템 사용은 하지 않는다. */
 	@Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
 	private void ballistic$gunBlocksUse(CallbackInfo ci) {
-		if (this.ballistic$holdingGun()) {
+		if (ballistic$usingMedical()) {
+			// 한 틱에 두 클릭이 들어오면 두 번째도 취소로 처리한다.
+			Minecraft mc = Minecraft.getInstance();
+			ballistic$ignoreHeldUse = mc.options.keyUse.isDown();
+			mc.gameMode.releaseUsingItem(player);
+			ci.cancel();
+		} else if (this.ballistic$holdingGun()) {
 			ci.cancel();
 		}
 	}

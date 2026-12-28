@@ -1,0 +1,1 @@
+{"model":{"type":"minecraft:composite","models":[{"type":"minecraft:model","model":"ballistic:item/splint_base"},{"type":"minecraft:model","model":"ballistic:item/splint_fold"},{"type":"minecraft:model","model":"ballistic:item/splint_base_strap"},{"type":"minecraft:model","model":"ballistic:item/splint_top_strap"}]}}

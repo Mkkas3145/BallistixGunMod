@@ -64,7 +64,47 @@ public final class BatSwing {
 	public static float motionPhase(float partial) {
 		if (owner == null) return 0;
 		float t = Math.max(0, age + partial);
-		return animationTime(t, timing, connected);
+		// 철 방망이는 나무 방망이의 시간표로 옮겨져 나온다.
+		Timing line = timing == Timing.IRON ? Timing.WOOD : timing;
+		return pace(animationTime(t, timing, connected), line.contactTick, line.swingTicks);
+	}
+
+	/*
+	 * 동작을 같은 빠르기로 틀면 준비·타격·회수가 한 덩어리로 밋밋하게 흘러간다. 시간의 흐름을 휘어서 힘이 실리게 한다:
+	 * 준비는 느리게 시작해(힘을 모은다) 타격 순간에 가장 빠르고, 타격 뒤에는 그 빠르기로 지나갔다가 천천히 멎는다.
+	 * 타격 시각은 그대로다 (판정·소리와 어긋나지 않는다). 타격 앞뒤의 빠르기는 같아서 그 순간에 끊기지 않는다.
+	 */
+	private static final float PACE = .35F, PACE_POWER = 2.2F;
+
+	static float pace(float t, float contact, float end) {
+		if (t <= contact) {
+			float u = t / contact;
+			return contact * ((1 - PACE) * u + PACE * (float) Math.pow(u, PACE_POWER));
+		}
+		float v = Math.min(1, (t - contact) / (end - contact));
+		return contact + (end - contact) * ((1 - PACE) * v + PACE * (1 - (float) Math.pow(1 - v, PACE_POWER)));
+	}
+
+	private static long hitNanos = Long.MIN_VALUE / 2, endNanos = Long.MIN_VALUE / 2;
+	private static Timing endTiming = Timing.WOOD;
+
+	/** 이번 휘두르기가 맞은 뒤로 지난 시간 (초). 맞지 않았으면 음수. */
+	public static float hitSeconds() {
+		return owner != null && connected ? (System.nanoTime() - hitNanos) / 1.0E9F : -1;
+	}
+
+	/** 마지막 휘두르기를 끝까지 마친 뒤로 지난 시간 (초)과 그 무기. */
+	public static float settleSeconds() {
+		return (System.nanoTime() - endNanos) / 1.0E9F;
+	}
+
+	public static Timing settleTiming() {
+		return endTiming;
+	}
+
+	/** 무기의 무게감 (0 = 칼, 1 = 대형 망치). 무거울수록 충격이 크고 느리게 출렁인다. */
+	public static float heft(Timing profile) {
+		return Math.clamp((profile.swingTicks - 10) / 16F, 0, 1);
 	}
 
 	/** 공통 동작은 나무 방망이 기준이다. 철은 준비와 회수에 각각 한 틱을 더 쓰고
@@ -160,6 +200,8 @@ public final class BatSwing {
 		// 인벤토리를 열어도 시작한 공격은 원래 타격 틱까지 진행한다.
 		if (mc.isPaused()) return;
 		if (++age >= timing.swingTicks) {
+			endNanos = System.nanoTime();
+			endTiming = timing;
 			clear();
 			return;
 		}
@@ -183,6 +225,7 @@ public final class BatSwing {
 				? hit.getEntity() : closeTarget(player);
 		if (target != null) {
 			connected = true;
+			hitNanos = System.nanoTime();
 			mc.gameMode.attack(player, target);
 		} else {
 			player.resetAttackStrengthTicker();

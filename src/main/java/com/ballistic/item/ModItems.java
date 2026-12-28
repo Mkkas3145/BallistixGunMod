@@ -113,6 +113,33 @@ public final class ModItems {
 	 */
 	public static final Item AWM = register("awm", GunItem::new,
 			new Item.Properties().stacksTo(1).component(ModComponents.AMMO, 5));
+	public static final Item SPLINT = register("splint", p -> new MedicalSupplyItem(p, MedicalSupplyItem.Kind.SPLINT), new Item.Properties().stacksTo(8));
+	public static final Item ADRENALINE = register("adrenaline", p -> new MedicalSupplyItem(p, MedicalSupplyItem.Kind.ADRENALINE), new Item.Properties().stacksTo(8));
+	public static final Item MORPHINE = register("morphine", p -> new MedicalSupplyItem(p, MedicalSupplyItem.Kind.MORPHINE), new Item.Properties().stacksTo(8));
+	public static final Item STEROID = register("steroid", p -> new MedicalSupplyItem(p, MedicalSupplyItem.Kind.STEROID), new Item.Properties().stacksTo(8));
+	public static final Item FIRST_AID_POUCH = register("first_aid_pouch", p -> new MedicalSupplyItem(p, MedicalSupplyItem.Kind.FIRST_AID_POUCH), new Item.Properties().stacksTo(8));
+	public static final Item FIELD_MEDKIT = register("field_medkit", p -> new MedicalSupplyItem(p, MedicalSupplyItem.Kind.FIELD_MEDKIT), new Item.Properties().stacksTo(8));
+	public static final Item TRAUMA_KIT = register("trauma_kit", p -> new MedicalSupplyItem(p, MedicalSupplyItem.Kind.TRAUMA_KIT), new Item.Properties().stacksTo(8));
+	public static final Item ANTI_INFLAMMATORY = register("anti_inflammatory", p -> PillItem.healing(p, 2), new Item.Properties().stacksTo(16));
+	public static final Item ANTIBIOTIC = register("antibiotic", p -> PillItem.healing(p, 4), new Item.Properties().stacksTo(16));
+	public static final Item PAINKILLER = register("painkiller", PainkillerItem::new, new Item.Properties().stacksTo(16));
+	public static final Item TRANSFUSION_KIT = register("transfusion_kit", TransfusionItem::new, new Item.Properties().stacksTo(8));
+	public static final Item TOURNIQUET = register("tourniquet", BandageItem::tourniquet, new Item.Properties().stacksTo(16));
+	public static final Item BANDAGE = register("bandage", BandageItem::new, new Item.Properties().stacksTo(16));
+	/** 음료. 종류는 DrinkItem.Kind 에 한 줄씩 있고, 여기서는 그 목록을 그대로 등록한다. */
+	public static final java.util.Map<DrinkItem.Kind, Item> DRINKS = new java.util.EnumMap<>(DrinkItem.Kind.class);
+	static {
+		for (DrinkItem.Kind kind : DrinkItem.Kind.values()) {
+			DRINKS.put(kind, register(kind.id, p -> new DrinkItem(p, kind), new Item.Properties().stacksTo(16)));
+		}
+	}
+	/** 통조림과 간식. 종류는 FoodItem.Kind 에 있고, 여기서는 그 목록을 그대로 등록한다. */
+	public static final java.util.Map<FoodItem.Kind, Item> FOODS = new java.util.EnumMap<>(FoodItem.Kind.class);
+	static {
+		for (FoodItem.Kind kind : FoodItem.Kind.values()) {
+			FOODS.put(kind, register(kind.id, p -> new FoodItem(p, kind), new Item.Properties().stacksTo(16)));
+		}
+	}
 	public static final Item WOODEN_BAT = register("wooden_bat", BatItem::wood, new Item.Properties());
 	public static final Item IRON_BAT = register("iron_bat", BatItem::iron, new Item.Properties());
 	public static final Item FIELD_SHOVEL = register("field_shovel", BatItem::fieldShovel, new Item.Properties());
@@ -570,6 +597,21 @@ public final class ModItems {
 					output.accept(FIRE_AXE);
 					output.accept(FIELD_SHOVEL);
 					output.accept(STEEL_PIPE);
+					output.accept(BANDAGE);
+					output.accept(TOURNIQUET);
+					output.accept(TRANSFUSION_KIT);
+					output.accept(PAINKILLER);
+					output.accept(ANTI_INFLAMMATORY);
+					output.accept(ANTIBIOTIC);
+					output.accept(SPLINT);
+					output.accept(ADRENALINE);
+					output.accept(STEROID);
+					output.accept(MORPHINE);
+					output.accept(FIRST_AID_POUCH);
+					output.accept(FIELD_MEDKIT);
+					output.accept(TRAUMA_KIT);
+					DRINKS.values().forEach(output::accept);
+					FOODS.values().forEach(output::accept);
 					output.accept(AMMO_556);
 					output.accept(AMMO_9MM);
 					output.accept(AMMO_45);

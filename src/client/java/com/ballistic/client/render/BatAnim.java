@@ -107,6 +107,56 @@ public final class BatAnim {
 		};
 	}
 
+	/*
+	 * ---- 타격의 충격과 회수의 여운. 키프레임 위에 더해지는 2차 동작이다 (재장전의 충격·스프링과 같은 생각):
+	 *  - 맞은 순간: 무기가 휘두르던 방향의 반대로 튕기며 떨고, 화면도 같이 밀린다. 타격 정지(60 ms) 동안 이 떨림이 보인다.
+	 *    무거운 무기일수록 크고 느리게 출렁인다.
+	 *  - 대기 자세로 돌아온 뒤: 딱 멈추지 않고 무게에 끌려 조금 지나쳤다가 가라앉는다.
+	 */
+	private static final float[] KICK = new float[7];
+	private static final float[] VIEW_KICK = new float[3];
+
+	/** 타격 순간 자세가 움직이던 빠르기 (한 틱에). */
+	private static float contactSpeed(BatItem.Timing timing, int channel, boolean view) {
+		BatItem.Timing line = timing == BatItem.Timing.IRON ? BatItem.Timing.WOOD : timing;
+		float a = line.contactTick - .3F, b = line.contactTick + .3F;
+		return view ? (viewPose(timing, b, channel) - viewPose(timing, a, channel)) / .6F
+				: (weaponPose(timing, b, channel) - weaponPose(timing, a, channel)) / .6F;
+	}
+
+	private static void kick(BatItem.Timing timing, float blend) {
+		java.util.Arrays.fill(KICK, 0);
+		float heft = BatSwing.heft(timing);
+		float hit = BatSwing.hitSeconds();
+		if (hit >= 0) {
+			float shake = (.035F + .04F * heft) * ReloadAnim.impulse(hit, 10 - 4.5F * heft, 13 - 5 * heft);
+			for (int i = 1; i <= 6; i++) KICK[i] -= contactSpeed(timing, i, false) * shake;
+		}
+		float settle = BatSwing.settleSeconds();
+		if (settle < 1 && BatSwing.settleTiming() == timing) {
+			heft = BatSwing.heft(timing);
+			float wave = (float) (Math.exp(-(9 - 3.5F * heft) * settle) * Math.sin(2 * Math.PI * (3.4F - 1.3F * heft) * settle));
+			KICK[2] += (.007F + .008F * heft) * wave;
+			KICK[5] += (2 + 3 * heft) * wave;
+			KICK[6] -= (1 + 1.5F * heft) * wave;
+		}
+		for (int i = 1; i <= 6; i++) KICK[i] *= 1 - blend;
+	}
+
+	private static float viewPose(BatItem.Timing timing, float t, int channel) {
+		return switch (timing) {
+			case FIELD_SHOVEL -> ShovelAnim.view(t, channel);
+			case STEEL_PIPE -> PipeAnim.view(t, channel);
+			case FIRE_AXE -> FireAxeAnim.view(t, channel);
+			case SLEDGEHAMMER -> HammerAnim.view(t, channel);
+			case KATANA -> KatanaAnim.view(t, channel);
+			case KNIFE -> KnifeAnim.view(t, channel);
+			case MACHETE -> MacheteAnim.view(t, channel);
+			case CROWBAR -> CrowbarAnim.view(t, channel);
+			default -> batView(t, channel);
+		};
+	}
+
 	private static final float[] VIEW = new float[3];
 	private static final float[] LAST_POSE = guard(0);
 	private static final float[] FROM = guard(0);
@@ -159,17 +209,15 @@ public final class BatAnim {
 		float weight = swapWeight(t, swap, stowing);
 		var timing = mc.player.getMainHandItem().getItem() instanceof BatItem item ? item.timing : BatItem.Timing.WOOD;
 		for (int i = 0; i < 3; i++) {
-			float view = switch (timing) {
-				case FIELD_SHOVEL -> ShovelAnim.view(t, i + 1);
-				case STEEL_PIPE -> PipeAnim.view(t, i + 1);
-				case FIRE_AXE -> FireAxeAnim.view(t, i + 1);
-				case SLEDGEHAMMER -> HammerAnim.view(t, i + 1);
-				case KATANA -> KatanaAnim.view(t, i + 1);
-				case KNIFE -> KnifeAnim.view(t, i + 1);
-				case MACHETE -> MacheteAnim.view(t, i + 1);
-				case CROWBAR -> CrowbarAnim.view(t, i + 1);
-				default -> batView(t, i + 1);
-			};
+			float view = viewPose(timing, t, i + 1);
+			// 맞은 순간 화면이 휘두르던 방향의 반대로 밀렸다가 느리게 돌아온다. 무거운 무기는 고개까지 눌린다.
+			float hit = BatSwing.hitSeconds();
+			if (hit >= 0) {
+				float heft = BatSwing.heft(timing);
+				float wave = ReloadAnim.impulse(hit, 4.5F - 2 * heft, 8 - 3 * heft);
+				view -= contactSpeed(timing, i + 1, true) * (.3F + .5F * heft) * wave;
+				if (i == 0) view += (.35F + 1.1F * heft) * wave;
+			}
 			VIEW[i] = (1 - weight) * view * (i == 0 ? 1 : mirror);
 		}
 		if (lowering && swap < LOWER) {
@@ -380,12 +428,14 @@ public final class BatAnim {
 		}
 		if (shovel && blend == 0) lastEdge = ShovelAnim.alignStrike(t, LAST_POSE, lastEdge);
 		if (axe && blend == 0) lastEdge = FireAxeAnim.alignStrike(t, LAST_POSE, lastEdge);
-		float x = LAST_POSE[1], y = LAST_POSE[2], z = LAST_POSE[3];
+		// 충격과 여운은 그리는 자세에만 더한다 (전환이 이어받는 자세에는 남기지 않는다).
+		kick(timing, blend);
+		float x = LAST_POSE[1] + KICK[1], y = LAST_POSE[2] + KICK[2], z = LAST_POSE[3] + KICK[3];
 		pose.pushPose();
 		pose.translate(mirror * x, y, z);
 		float radians = (float) (Math.PI / 180);
-		Quaternionf rotation = new Quaternionf().rotationYXZ(mirror * LAST_POSE[4] * radians,
-				LAST_POSE[5] * radians, mirror * LAST_POSE[6] * radians);
+		Quaternionf rotation = new Quaternionf().rotationYXZ(mirror * (LAST_POSE[4] + KICK[4]) * radians,
+				(LAST_POSE[5] + KICK[5]) * radians, mirror * (LAST_POSE[6] + KICK[6]) * radians);
 		float rest = switch (timing) {
 			case FIELD_SHOVEL -> ShovelAnim.guardWeight(t);
 			case STEEL_PIPE -> 0;

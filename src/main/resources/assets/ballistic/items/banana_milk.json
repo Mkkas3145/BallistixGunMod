@@ -1,0 +1,1 @@
+{"model": {"type": "minecraft:composite", "models": [{"type": "minecraft:model", "model": "ballistic:item/banana_milk_body"}, {"type": "minecraft:model", "model": "ballistic:item/banana_milk_spout"}, {"type": "minecraft:model", "model": "ballistic:item/banana_milk_opening"}]}}

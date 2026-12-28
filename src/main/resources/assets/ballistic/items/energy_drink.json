@@ -1,0 +1,1 @@
+{"model": {"type": "minecraft:composite", "models": [{"type": "minecraft:model", "model": "ballistic:item/energy_drink_body"}, {"type": "minecraft:model", "model": "ballistic:item/energy_drink_tab"}, {"type": "minecraft:model", "model": "ballistic:item/energy_drink_opening"}]}}

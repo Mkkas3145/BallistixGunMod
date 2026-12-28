@@ -2,6 +2,7 @@ package com.ballistic.client.mixin;
 
 import com.ballistic.client.AimState;
 import com.ballistic.client.SprintState;
+import com.ballistic.client.render.MedicalAnim;
 import com.ballistic.client.render.GunAnim;
 import com.ballistic.client.render.GunHandRenderer;
 import com.ballistic.client.render.GunRefs;
@@ -26,6 +27,18 @@ public class FirstPersonHandsAndItemsRendererMixin {
 	private void ballistic$bat(PlayerRenderState playerState, FirstPersonHandsAndItemsRenderState state,
 			float partialTicks, float xRot, InteractionHand hand, float attack, ItemStack itemStack,
 			float inverseArmHeight, PoseStack poseStack, SubmitNodeCollector collector, int light, CallbackInfo ci) {
+		var avatar = playerState.avatarRenderState;
+		if (!state.isScoping && avatar != null) {
+			InteractionHand wrapping = MedicalAnim.activeHand(partialTicks);
+			if (wrapping != null) {
+				if (hand == wrapping) {
+					var model = hand == InteractionHand.MAIN_HAND ? state.mainHandRenderState : state.offHandRenderState;
+					MedicalAnim.submit(poseStack, collector, light, avatar, model, partialTicks, inverseArmHeight);
+				}
+				ci.cancel();
+				return;
+			}
+		}
 		if (!(state.mainHandItem.getItem() instanceof com.ballistic.item.BatItem weapon) || state.isScoping
 				|| playerState.avatarRenderState == null || playerState.avatarRenderState.isUsingItem) return;
 		if (hand == InteractionHand.OFF_HAND && weapon.timing.oneHanded()) return;

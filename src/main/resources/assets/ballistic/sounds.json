@@ -1,4 +1,41 @@
 {
+	"medical.unclip_local": {"sounds": ["ballistic:medical/unclip_stereo"]},
+	"medical.unclip": {"sounds": ["ballistic:medical/unclip"]},
+	"medical.snap_local": {"sounds": ["ballistic:medical/snap_stereo"]},
+	"medical.snap": {"sounds": ["ballistic:medical/snap"]},
+	"medical.rustle_local": {"sounds": ["ballistic:medical/rustle_stereo"]},
+	"medical.rustle": {"sounds": ["ballistic:medical/rustle"]},
+	"medical.slide_local": {"sounds": ["ballistic:medical/slide_stereo"]},
+	"medical.slide": {"sounds": ["ballistic:medical/slide"]},
+	"medical.press_local": {"sounds": ["ballistic:medical/press_stereo"]},
+	"medical.press": {"sounds": ["ballistic:medical/press"]},
+	"medical.tourniquet": {
+		"sounds": ["ballistic:medical/tourniquet"]
+	},
+	"medical.tourniquet_local": {
+		"sounds": ["ballistic:medical/tourniquet_stereo"]
+	},
+	"medical.painkiller": {
+		"sounds": ["ballistic:medical/painkiller"]
+	},
+	"medical.painkiller_local": {
+		"sounds": ["ballistic:medical/painkiller_stereo"]
+	},
+	"gun.dry_fire": {
+		"sounds": ["ballistic:gun/dry_fire"]
+	},
+	"bandage.start_local": {
+		"sounds": ["ballistic:bandage/start_stereo"]
+	},
+	"bandage.wrap_local": {
+		"sounds": ["ballistic:bandage/wrap_stereo"]
+	},
+	"bandage.start": {
+		"sounds": ["ballistic:bandage/start"]
+	},
+	"bandage.wrap": {
+		"sounds": ["ballistic:bandage/wrap"]
+	},
 	"gun.hk416.fire": {
 		"sounds": [
 			"ballistic:gun/hk416_fire"

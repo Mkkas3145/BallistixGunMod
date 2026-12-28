@@ -100,6 +100,7 @@ public final class ThirdPersonPose {
 	}
 
 	public static void apply(HumanoidModel<?> model, AvatarRenderState state) {
+		if (MedicalAnim.thirdPerson(model, state)) return;
 		if (BatAnim.usesMeleePose(state)) {
 			BatAnim.thirdPerson(model, state);
 			return;

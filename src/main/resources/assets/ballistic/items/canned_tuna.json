@@ -1,0 +1,1 @@
+{"model": {"type": "minecraft:composite", "models": [{"type": "minecraft:model", "model": "ballistic:item/canned_tuna_body"}, {"type": "minecraft:model", "model": "ballistic:item/canned_tuna_lid"}, {"type": "minecraft:model", "model": "ballistic:item/canned_tuna_contents"}, {"type": "minecraft:model", "model": "ballistic:item/canned_tuna_ring"}]}}
