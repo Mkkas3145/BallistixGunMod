@@ -4,6 +4,7 @@ import com.ballistic.client.AimState;
 import com.ballistic.client.render.BloodMist;
 import com.ballistic.client.render.GunRefs;
 import com.ballistic.client.render.MuzzleLight;
+import com.ballistic.item.BatItem;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -79,21 +80,27 @@ public class GameRendererMixin {
 	 * 호출하는 쪽이 아니라 bobView 안에서 처리한다.
 	 */
 	@Inject(method = "bobView", at = @At("HEAD"))
-	private void ballistic$reduceGunBob(CameraRenderState cameraState, PoseStack poseStack, CallbackInfo ci) {
+	private void ballistic$reduceHandBob(CameraRenderState cameraState, PoseStack poseStack, CallbackInfo ci) {
 		if (ballistic$worldBob) {
 			return;
 		}
 		PlayerRenderState playerState = ((GameRenderer) (Object) this).gameRenderState().levelRenderState.playerRenderState;
-		if (playerState.firstPersonHandsAndItems == null
-				|| GunRefs.get(playerState.firstPersonHandsAndItems.mainHandItem).isEmpty()) {
+		var hands = playerState.firstPersonHandsAndItems;
+		if (hands == null) return;
+		float scale;
+		if (hands.mainHandItem.getItem() instanceof BatItem) {
+			scale = .30F;
+		} else if (GunRefs.get(hands.mainHandItem).isPresent()) {
+			scale = AimState.swayScale(cameraState.cameraEntityPartialTicks);
+		} else {
 			return;
 		}
 		ballistic$savedBob = cameraState.entityRenderState.bob;
-		cameraState.entityRenderState.bob = ballistic$savedBob * AimState.swayScale(cameraState.cameraEntityPartialTicks);
+		cameraState.entityRenderState.bob = ballistic$savedBob * scale;
 	}
 
 	@Inject(method = "bobView", at = @At("RETURN"))
-	private void ballistic$restoreGunBob(CameraRenderState cameraState, PoseStack poseStack, CallbackInfo ci) {
+	private void ballistic$restoreHandBob(CameraRenderState cameraState, PoseStack poseStack, CallbackInfo ci) {
 		if (!ballistic$worldBob) {
 			com.ballistic.client.render.GunHandRenderer.onHandBob(poseStack);
 		}

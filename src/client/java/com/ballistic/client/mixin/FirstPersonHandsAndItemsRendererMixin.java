@@ -21,6 +21,21 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(FirstPersonHandsAndItemsRenderer.class)
 public class FirstPersonHandsAndItemsRendererMixin {
+	/** 방망이는 기본 아이템 휘두르기 대신 손과 손잡이를 같은 위치에서 움직인다. */
+	@Inject(method = "submitArmWithItem", at = @At("HEAD"), cancellable = true)
+	private void ballistic$bat(PlayerRenderState playerState, FirstPersonHandsAndItemsRenderState state,
+			float partialTicks, float xRot, InteractionHand hand, float attack, ItemStack itemStack,
+			float inverseArmHeight, PoseStack poseStack, SubmitNodeCollector collector, int light, CallbackInfo ci) {
+		if (!(state.mainHandItem.getItem() instanceof com.ballistic.item.BatItem weapon) || state.isScoping
+				|| playerState.avatarRenderState == null || playerState.avatarRenderState.isUsingItem) return;
+		if (hand == InteractionHand.OFF_HAND && weapon.timing.oneHanded()) return;
+		if (hand == InteractionHand.MAIN_HAND) {
+			com.ballistic.client.render.BatAnim.submit(poseStack, collector, light, playerState.avatarRenderState,
+					state.mainHandRenderState, partialTicks, weapon.timing);
+		}
+		ci.cancel();
+	}
+
 	/** 일반 아이템을 그리기 직전(두 번째 submit 호출)에, 총이면 양팔을 함께 그린다. */
 	@Inject(
 			method = "submitArmWithItem",

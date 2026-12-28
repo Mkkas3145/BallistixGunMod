@@ -1,9 +1,11 @@
 package com.ballistic.client.render;
 
 import com.ballistic.client.AimState;
+import com.ballistic.item.BatItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Vector3f;
@@ -23,9 +25,9 @@ import org.joml.Vector3f;
  */
 public final class SwapAnim {
 	/** 넣는 데 걸리는 시간 (초). 바닐라가 보이는 아이템을 바꾸기까지의 시간(3틱)에 맞춘 값. */
-	private static final float LOWER_SECONDS = 0.17F;
+	static final float LOWER_SECONDS = 0.17F;
 	/** 꺼내는 데 걸리는 시간 (초)과, 그중 쏠 수 있게 되는 시점 (0~1). */
-	private static final float DRAW_SECONDS = 0.50F;
+	static final float DRAW_SECONDS = 0.50F;
 	private static final float READY_AT = 0.72F;
 	/**
 	 * 이만큼(초), 그리고 이만큼의 프레임 동안 총이 그려지지 않았으면 화면에 새로 나타난 것으로 본다.
@@ -169,15 +171,24 @@ public final class SwapAnim {
 			return;
 		}
 		boolean wasGun = heldItem != null && GunRefs.get(new ItemStack(heldItem)).isPresent();
+		Item previous = heldItem;
+		boolean isBat = item instanceof BatItem;
 		heldItem = item;
 		heldSlot = slot;
 		switchNanos = System.nanoTime();
+		if (previous instanceof BatItem || isBat) {
+			BatAnim.startSwap(previous, !isBat, switchNanos);
+		}
 		// 총이 아닌 것을 들고 있었으면, 새 총은 꺼내기 시작 자세에서 올라오기 시작한다
 		snap = !wasGun;
 		drawStarted = false;
 		// 총을 꺼낼 때는 온전히, 넣기만 할 때는 작게 움직인다
 		boolean isGun = GunRefs.get(stack).isPresent();
-		cameraScale = !CAMERA_ENABLED ? 0.0F : isGun ? 1.0F : wasGun ? CAMERA_STOW_SCALE : 0.0F;
+		// 총과 방망이가 하나의 카메라 스프링을 공유해 서로 바꿀 때도 한 번만 움직인다.
+		boolean drawing = isGun || isBat;
+		boolean puttingAway = wasGun || previous instanceof BatItem;
+		cameraScale = !CAMERA_ENABLED ? 0 : drawing ? 1 : puttingAway ? CAMERA_STOW_SCALE : 0;
+		cameraMirror = player.getMainArm() == HumanoidArm.LEFT ? -1 : 1;
 		AimState.cancel();
 	}
 

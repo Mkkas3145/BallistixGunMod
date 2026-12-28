@@ -5,6 +5,7 @@
 	"client": [
 		"CameraMixin",
 		"FirstPersonHandsAndItemsRendererMixin",
+		"FirstPersonHandsAndItemsMixin",
 		"GameRendererMixin",
 		"HudMixin",
 		"HumanoidModelMixin",
@@ -15,6 +16,7 @@
 		"MinecraftMixin",
 		"MouseHandlerMixin",
 		"ParticleEngineMixin",
+		"PlayerModelMixin",
 		"SoundEngineMixin"
 	],
 	"injectors": {

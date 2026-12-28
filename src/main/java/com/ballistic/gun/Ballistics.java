@@ -83,13 +83,34 @@ public final class Ballistics {
 		return Vec3.directionFromRotation(pitch - (float) zeroAngle(speed, drag), yaw);
 	}
 
-	/** 총구가 엄폐물 안으로 들어갔을 때 그 앞에서 출발하도록 한다. */
-	public static Vec3 clearMuzzle(Level level, Vec3 eye, Vec3 muzzle) {
+	/** 밀착 사격 때 총구가 벽이나 대상을 지나치면 첫 충돌면 바로 앞에서 출발한다. */
+	public static Vec3 clearMuzzle(Level level, Entity shooter, Vec3 eye, Vec3 muzzle) {
 		BlockHitResult wall = level.clip(new ClipContext(eye, muzzle, ClipContext.Block.COLLIDER,
 				ClipContext.Fluid.NONE, CollisionContext.empty()));
-		if (wall.getType() == HitResult.Type.MISS) return muzzle;
-		double reach = Math.max(0.0, eye.distanceTo(wall.getLocation()) - 0.025);
-		return eye.add(muzzle.subtract(eye).normalize().scale(reach));
+		boolean blocked = wall.getType() != HitResult.Type.MISS;
+		Vec3 end = blocked ? wall.getLocation() : muzzle;
+		for (Entity entity : targets(level, shooter, eye, end)) {
+			Vec3 at = entry(entity.getBoundingBox().inflate(entity.getPickRadius()), eye, end);
+			if (at != null) {
+				end = at;
+				blocked = true;
+			}
+		}
+		return blocked ? beforeContact(eye, end) : muzzle;
+	}
+
+	static Vec3 beforeContact(Vec3 eye, Vec3 contact) {
+		double reach = Math.max(0.0, eye.distanceTo(contact) - 0.025);
+		return eye.add(contact.subtract(eye).normalize().scale(reach));
+	}
+
+	private static java.util.List<Entity> targets(Level level, @Nullable Entity shooter, Vec3 from, Vec3 end) {
+		return level.getEntities(shooter, new AABB(from, end).inflate(1.0),
+				candidate -> !candidate.isSpectator() && candidate.isPickable() && candidate.isAlive());
+	}
+
+	static @Nullable Vec3 entry(AABB box, Vec3 from, Vec3 end) {
+		return box.contains(from) ? from : box.clip(from, end).orElse(null);
 	}
 
 	/** 한 토막만큼 속도와 시간을 진행시키고, 그 끝의 위치를 돌려준다 (위치는 아직 옮기지 않는다. 맞았는지 본 뒤에 옮긴다). */
@@ -118,10 +139,8 @@ public final class Ballistics {
 		Entity hit = null;
 		Vec3 hitAt = null;
 		double nearest = from.distanceToSqr(end);
-		for (Entity entity : level.getEntities(shooter, new AABB(from, end).inflate(1.0),
-				candidate -> !candidate.isSpectator() && candidate.isPickable() && candidate.isAlive())) {
-			AABB box = entity.getBoundingBox().inflate(entity.getPickRadius());
-			Vec3 at = box.contains(from) ? from : box.clip(from, end).orElse(null);
+		for (Entity entity : targets(level, shooter, from, end)) {
+			Vec3 at = entry(entity.getBoundingBox().inflate(entity.getPickRadius()), from, end);
 			if (at != null && from.distanceToSqr(at) <= nearest) {
 				nearest = from.distanceToSqr(at);
 				hit = entity;

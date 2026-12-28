@@ -311,7 +311,7 @@ public final class GunHandRenderer {
 		poseStack.popPose();
 	}
 
-	private static void submitArm(PoseStack poseStack, SubmitNodeCollector collector, int lightCoords,
+	static void submitArm(PoseStack poseStack, SubmitNodeCollector collector, int lightCoords,
 			AvatarRenderer<?> renderer, Identifier skin, AvatarRenderState avatar, HumanoidArm arm, GunRefs.Hand hand) {
 		boolean right = arm == HumanoidArm.RIGHT;
 		float side = right ? -1.0F : 1.0F;      // 팔 큐브 중심의 x (피벗 기준, px)

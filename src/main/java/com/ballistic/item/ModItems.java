@@ -113,6 +113,16 @@ public final class ModItems {
 	 */
 	public static final Item AWM = register("awm", GunItem::new,
 			new Item.Properties().stacksTo(1).component(ModComponents.AMMO, 5));
+	public static final Item WOODEN_BAT = register("wooden_bat", BatItem::wood, new Item.Properties());
+	public static final Item IRON_BAT = register("iron_bat", BatItem::iron, new Item.Properties());
+	public static final Item FIELD_SHOVEL = register("field_shovel", BatItem::fieldShovel, new Item.Properties());
+	public static final Item STEEL_PIPE = register("steel_pipe", BatItem::steelPipe, new Item.Properties());
+	public static final Item FIRE_AXE = register("fire_axe", BatItem::fireAxe, new Item.Properties());
+	public static final Item SLEDGEHAMMER = register("sledgehammer", BatItem::sledgehammer, new Item.Properties());
+	public static final Item KATANA = register("katana", BatItem::katana, new Item.Properties());
+	public static final Item COMBAT_KNIFE = register("combat_knife", BatItem::knife, new Item.Properties());
+	public static final Item MACHETE = register("machete", BatItem::machete, new Item.Properties());
+	public static final Item CROWBAR = register("crowbar", BatItem::crowbar, new Item.Properties());
 	/** 12게이지 셸 (산탄). 한 칸에 60발까지 겹친다. */
 	public static final Item AMMO_12G = register("ammo_12g", Item::new, new Item.Properties().stacksTo(60));
 	/** .45 ACP 탄약 (권총탄). 한 칸에 60발까지 겹친다. */
@@ -550,6 +560,16 @@ public final class ModItems {
 					output.accept(REVOLVER);
 					output.accept(SHOTGUN);
 					output.accept(DOUBLE_BARREL);
+					output.accept(WOODEN_BAT);
+					output.accept(IRON_BAT);
+					output.accept(CROWBAR);
+					output.accept(MACHETE);
+					output.accept(COMBAT_KNIFE);
+					output.accept(KATANA);
+					output.accept(SLEDGEHAMMER);
+					output.accept(FIRE_AXE);
+					output.accept(FIELD_SHOVEL);
+					output.accept(STEEL_PIPE);
 					output.accept(AMMO_556);
 					output.accept(AMMO_9MM);
 					output.accept(AMMO_45);

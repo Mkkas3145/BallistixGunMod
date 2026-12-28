@@ -100,6 +100,10 @@ public final class ThirdPersonPose {
 	}
 
 	public static void apply(HumanoidModel<?> model, AvatarRenderState state) {
+		if (BatAnim.usesMeleePose(state)) {
+			BatAnim.thirdPerson(model, state);
+			return;
+		}
 		if (state.isSpectator || state.isFallFlying || state.isVisuallySwimming || state.swimAmount > 0.0F || state.isUsingItem
 				|| GunRefs.get(state.getMainHandItemStack()).isEmpty()) {
 			Info known = INFOS.get(state.id);

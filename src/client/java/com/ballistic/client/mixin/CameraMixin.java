@@ -45,17 +45,18 @@ public class CameraMixin {
 		float[] reload = ReloadAnim.cameraShake();
 		float[] punch = FireControl.viewPunch();
 		float[] swap = SwapAnim.cameraShake();
+		float[] bat = com.ballistic.client.render.BatAnim.cameraShake();
 		float[] inspect = InspectAnim.cameraShake();
 		float[] aim = AimAnim.cameraShake();
 		float[] mode = com.ballistic.client.render.FireModeAnim.cameraShake();
-		if (reload == null && punch == null && swap == null && inspect == null && aim == null && mode == null) {
+		if (reload == null && punch == null && swap == null && inspect == null && aim == null && mode == null && bat == null) {
 			CameraShake.set(null);
 			return null;
 		}
 		for (int i = 0; i < 3; i++) {
 			ballistic$combined[i] = (reload == null ? 0.0F : reload[i]) + (punch == null ? 0.0F : punch[i])
 					+ (swap == null ? 0.0F : swap[i]) + (inspect == null ? 0.0F : inspect[i]) + (aim == null ? 0.0F : aim[i])
-					+ (mode == null ? 0.0F : mode[i]);
+					+ (mode == null ? 0.0F : mode[i]) + (bat == null ? 0.0F : bat[i]);
 		}
 		CameraShake.set(ballistic$combined);
 		return ballistic$combined;

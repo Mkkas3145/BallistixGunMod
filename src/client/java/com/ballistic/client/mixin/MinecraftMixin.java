@@ -1,6 +1,7 @@
 package com.ballistic.client.mixin;
 
 import com.ballistic.client.render.GunRefs;
+import com.ballistic.client.BatSwing;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import org.jspecify.annotations.Nullable;
@@ -28,13 +29,16 @@ public class MinecraftMixin {
 	private void ballistic$gunBlocksAttack(CallbackInfoReturnable<Boolean> cir) {
 		if (this.ballistic$holdingGun()) {
 			cir.setReturnValue(false);
+		} else if (BatSwing.holding(this.player)) {
+			BatSwing.begin(this.player);
+			cir.setReturnValue(true);
 		}
 	}
 
 	/** 총을 들고 있으면 좌클릭을 누르고 있어도 블록을 캐지 않는다 (누르지 않은 것으로 처리). */
 	@ModifyVariable(method = "continueAttack", at = @At("HEAD"), argsOnly = true)
 	private boolean ballistic$gunBlocksMining(boolean down) {
-		return down && !this.ballistic$holdingGun();
+		return down && !this.ballistic$holdingGun() && !BatSwing.holding(this.player);
 	}
 
 	/** 총을 주 손에 들고 있으면 우클릭은 정조준 전환에만 쓰고, 블록·아이템 사용은 하지 않는다. */
