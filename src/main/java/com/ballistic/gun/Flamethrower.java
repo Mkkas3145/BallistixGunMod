@@ -10,7 +10,6 @@ import java.util.WeakHashMap;
 
 import com.ballistic.ModDamage;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,7 +19,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -32,7 +30,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
  * <ul>
  * <li>클라이언트는 연료 한 단위를 쓸 때마다 사격 패킷을 보낸다 (다른 총의 한 발과 같은 길: 연료 차감과 속도 제한이 그대로 걸린다).
  * 그 패킷이 오는 동안 서버는 틱마다 불줄기의 마디(FlamePuff)를 하나씩 내보낸다.</li>
- * <li>마디에 닿은 생물은 화염 피해를 입고 불이 붙는다. 마디가 블록에 부딪히면 그 자리에 불이 붙을 수 있다.</li>
+ * <li>마디에 닿은 생물은 화염 피해를 입고 불이 붙는다. 블록에 닿으면 표면을 따라 퍼지고 블록에는 불을 붙이지 않는다.</li>
  * <li>불길을 그리는 것은 각 클라이언트가 한다: 서버는 "이 사람이 뿜고 있다"만 알린다 (FlamePayload).</li>
  * </ul>
  */
@@ -45,9 +43,6 @@ public final class Flamethrower {
 	private static final float IGNITE_SECONDS = 5.0F;
 	/** 피해를 주는 굵기: 보이는 불길의 굵기에 대한 비율 (가장자리의 옅은 불꽃에는 데지 않는다). */
 	private static final float BURN_RADIUS = 0.75F;
-	/** 블록에 불을 놓는 간격 (틱) 과, 부딪힌 마디 하나가 불을 놓을 확률. */
-	private static final int BLOCK_FIRE_INTERVAL = 3;
-	private static final float BLOCK_FIRE_CHANCE = 0.5F;
 
 	private static final Set<Item> ITEMS = new HashSet<>();
 	private static final Map<ServerPlayer, Stream> STREAMS = new WeakHashMap<>();
@@ -56,7 +51,6 @@ public final class Flamethrower {
 		final List<FlamePuff> puffs = new ArrayList<>();
 		long until;
 		long lastEmit = Long.MIN_VALUE;
-		long nextBlockFire;
 	}
 
 	private Flamethrower() {
@@ -132,12 +126,12 @@ public final class Flamethrower {
 				}
 				continue;
 			}
-			burn(level, player, stream, now);
+			burn(level, player, stream);
 		}
 	}
 
-	/** 불줄기에 닿은 것을 태운다. */
-	private static void burn(ServerLevel level, ServerPlayer player, Stream stream, long now) {
+	/** 불줄기에 닿은 생물에게 화염 피해를 준다. */
+	private static void burn(ServerLevel level, ServerPlayer player, Stream stream) {
 		Set<Entity> burned = null;
 		for (FlamePuff puff : stream.puffs) {
 			if (puff.age > FlamePuff.BURN) {
@@ -162,16 +156,6 @@ public final class Flamethrower {
 				target.hurtServer(level, level.damageSources().source(ModDamage.FLAME, player), DAMAGE_PER_TICK);
 				if (!target.fireImmune()) {
 					target.igniteForSeconds(IGNITE_SECONDS);
-				}
-			}
-			BlockHitResult landing = puff.landing;
-			if (landing != null && now >= stream.nextBlockFire && player.getRandom().nextFloat() < BLOCK_FIRE_CHANCE) {
-				// 부딪힌 면 바로 앞의 빈 자리에 불을 놓는다 (불이 붙을 수 없는 자리면 놓이지 않는다. 타지 않는 블록 위의 불은 곧 꺼진다)
-				BlockPos at = landing.getBlockPos().relative(landing.getDirection());
-				if (player.mayBuild() && level.mayInteract(player, at) && level.getBlockState(at).isAir()
-						&& BaseFireBlock.canBePlacedAt(level, at, landing.getDirection())) {
-					level.setBlock(at, BaseFireBlock.getState(level, at), 11);
-					stream.nextBlockFire = now + BLOCK_FIRE_INTERVAL;
 				}
 			}
 		}

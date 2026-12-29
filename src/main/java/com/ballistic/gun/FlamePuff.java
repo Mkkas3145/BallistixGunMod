@@ -6,7 +6,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import org.jspecify.annotations.Nullable;
 
 /**
  * 화염 방사기가 뿜은 불줄기의 한 마디. 분사하는 동안 틱마다 하나씩 분사구를 떠나고, 이웃한 마디끼리 이어져 한 줄기의 불이 된다.
@@ -45,8 +44,6 @@ public final class FlamePuff {
 	public final boolean linked;
 	/** 블록에 부딪혀 그 면에 붙었는가. */
 	public boolean landed;
-	/** 이번 틱에 부딪힌 자리 (그 틱에만 있다). 서버가 그 자리에 불을 놓는다. */
-	public @Nullable BlockHitResult landing;
 
 	public FlamePuff(Vec3 nozzle, Vec3 direction, Vec3 carrier, float seed, boolean linked) {
 		this.position = this.previous = nozzle;
@@ -61,7 +58,6 @@ public final class FlamePuff {
 
 	/** 한 틱 나아간다. 다 탔거나 물에 꺼졌으면 false. */
 	public boolean step(Level level) {
-		this.landing = null;
 		if (++this.age > LIFE) {
 			return false;
 		}
@@ -87,9 +83,6 @@ public final class FlamePuff {
 		double angle = (this.seed * 29.0 + this.age * 0.37) * Math.PI * 2.0;
 		Vec3 spread = across.scale(Math.cos(angle)).add(normal.cross(across).scale(Math.sin(angle))).scale(into * SPLASH);
 		this.velocity = this.velocity.subtract(normal.scale(this.velocity.dot(normal))).scale(0.45).add(spread).add(normal.scale(0.03));
-		if (this.age <= BURN) {
-			this.landing = hit;
-		}
 		this.landed = true;
 		return true;
 	}
