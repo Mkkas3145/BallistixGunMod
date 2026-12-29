@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "ballistic:block/field_poppy",
+    "particle": "ballistic:block/field_poppy"
+  }
+}

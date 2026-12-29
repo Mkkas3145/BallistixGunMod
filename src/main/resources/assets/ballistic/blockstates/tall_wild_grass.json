@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "ballistic:block/tall_wild_grass_lower"
+    },
+    "half=upper": {
+      "model": "ballistic:block/tall_wild_grass_upper"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "ballistic:block/timber_slab_top",
+  "textures": {
+    "grain": "ballistic:block/sugi_board"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "ballistic:scallop_roof",
+  "result": {
+    "id": "ballistic:scallop_roof_stairs",
+    "count": 1
+  }
+}

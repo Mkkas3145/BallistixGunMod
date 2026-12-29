@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "ballistic:block/granite_rubble_slab"
+    },
+    "type=double": {
+      "model": "ballistic:block/granite_rubble"
+    },
+    "type=top": {
+      "model": "ballistic:block/granite_rubble_slab_top"
+    }
+  }
+}

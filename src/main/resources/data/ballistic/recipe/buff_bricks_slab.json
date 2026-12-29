@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "X": "ballistic:buff_bricks"
+  },
+  "pattern": [
+    "XXX"
+  ],
+  "result": {
+    "id": "ballistic:buff_bricks_slab",
+    "count": 6
+  }
+}

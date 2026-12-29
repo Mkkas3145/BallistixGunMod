@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "ballistic:thatch_roof",
+    "ballistic:thatch_roof_stairs",
+    "ballistic:thatch_roof_slab",
+    "ballistic:pine_needles",
+    "ballistic:oak_leaves"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "ballistic:reclaimed_bricks",
+  "result": {
+    "id": "ballistic:reclaimed_bricks_wall",
+    "count": 1
+  }
+}

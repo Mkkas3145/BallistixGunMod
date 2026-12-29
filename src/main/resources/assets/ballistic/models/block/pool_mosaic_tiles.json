@@ -1,0 +1,7 @@
+{
+  "parent": "ballistic:block/tile_mosaic",
+  "textures": {
+    "tile": "ballistic:block/pool_mosaic_tiles",
+    "grout": "ballistic:block/pool_mosaic_tiles_grout"
+  }
+}

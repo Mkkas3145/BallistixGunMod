@@ -46,6 +46,7 @@ final class BloodStain extends Particle {
         }
     }
 
+    final boolean ownHit;
     private final BlockPos block;
     private final BlockState state;
     private final BlockPos litSide;
@@ -58,8 +59,9 @@ final class BloodStain extends Particle {
     /** 겹친 얼룩끼리 깜박이지 않도록 얼룩마다 면에서 띄우는 높이를 조금씩 다르게 한다. */
     private final float lift;
 
-    BloodStain(ClientLevel level, Mark mark, Surface texture, int order) {
+    BloodStain(ClientLevel level, Mark mark, Surface texture, int order, boolean ownHit) {
         super(level, mark.center().x, mark.center().y, mark.center().z);
+        this.ownHit = ownHit;
         this.block = mark.block();
         this.state = level.getBlockState(block);
         this.texture = texture;
@@ -192,12 +194,12 @@ final class BloodStain extends Particle {
                 && level.getFluidState(block.relative(face)).isEmpty();
     }
 
-    /** 얼룩의 윤곽: 가운데는 진하고 가장자리로 갈수록 투명해지는 들쭉날쭉한 원. */
+    /** 방울이 면을 스친 방향으로 끝이 가늘어지고 가장자리에서 작은 점들이 떨어져 나온다. */
     private static List<Triangle> outline(Mark mark) {
         var random = new Random(mark.block().asLong() ^ Long.rotateLeft(Double.doubleToLongBits(mark.center().x), 17)
                 ^ Long.rotateLeft(Double.doubleToLongBits(mark.center().y), 31)
                 ^ Double.doubleToLongBits(mark.center().z) ^ mark.pattern());
-        int sides = mark.size() > .24F ? 16 : 9;
+        int sides = mark.size() > .18F ? 22 : 10;
         var core = new Corner[sides];
         var rim = new Corner[sides];
         double lobes = random.nextDouble() * Math.TAU;
@@ -205,17 +207,18 @@ final class BloodStain extends Particle {
         double angle = mark.turn() * Math.TAU;
         double cos = Math.cos(angle), sin = Math.sin(angle);
         double halfWidth = mark.size() * .5 * mark.stretch(), halfHeight = mark.size() * .5;
-        double glancing = (mark.stretch() - 1) / 1.2;
+        double glancing = Math.clamp((mark.stretch() - 1) / 1.75, 0, 1);
         for (int i = 0; i < sides; i++) {
             double t = i * Math.TAU / sides;
-            double radius = .81 + .09 * Math.sin(t * 3 + lobes) + .055 * Math.cos(t * 5 + variation);
-            radius += (random.nextDouble() - .5) * .25;
-            radius += glancing * .12 * Math.pow(Math.max(0, Math.cos(t)), 6);
-            radius = Math.min(1, radius);
-            double x = Math.cos(t) * halfWidth * radius, y = Math.sin(t) * halfHeight * radius;
-            double edge = .84 - random.nextDouble() * .06;
+            double radius = .72 + .09 * Math.sin(t * 3 + lobes) + .06 * Math.cos(t * 5 + variation);
+            radius += (random.nextDouble() - .5) * .24;
+            if (sides > 10 && random.nextDouble() < .2) radius += .19;
+            double heading = Math.cos(t);
+            double x = heading * halfWidth * Math.min(1, radius + .31 * glancing * Math.pow(Math.max(0, heading), 6));
+            double y = Math.sin(t) * halfHeight * Math.min(1, radius) * (1 - .52 * glancing * Math.max(0, heading));
+            double edge = .94 - random.nextDouble() * .05;
             float shade = 1.05F + random.nextFloat() * .22F;
-            core[i] = corner(x * edge, y * edge, cos, sin, shade, .86F);
+            core[i] = corner(x * edge, y * edge, cos, sin, shade, .96F);
             rim[i] = corner(x, y, cos, sin, shade * .93F, 0F);
         }
         var center = new Corner(0, 0, .83F, 1F);
@@ -225,6 +228,22 @@ final class BloodStain extends Particle {
             triangles.add(new Triangle(center, core[i], core[next]));
             triangles.add(new Triangle(core[i], rim[i], rim[next]));
             triangles.add(new Triangle(core[i], rim[next], core[next]));
+        }
+        if (sides > 10) {
+            for (int i = 0; i < 5; i++) {
+                double t = random.nextDouble() * Math.TAU * (1 - .72 * glancing);
+                if ((i & 1) == 0) t = -t;
+                double x = Math.cos(t) * .93, y = Math.sin(t) * .93;
+                double r = .021 + random.nextDouble() * .045;
+                var dot = corner(x * halfWidth, y * halfHeight, cos, sin, .9F, 1F);
+                var prev = corner((x+r) * halfWidth, y * halfHeight, cos, sin, 1F, .68F);
+                for (int j = 1; j <= 5; j++) {
+                    double a = Math.TAU * j / 5;
+                    var next = corner((x+r*Math.cos(a)) * halfWidth, (y+r*Math.sin(a)) * halfHeight, cos, sin, 1F, .68F);
+                    triangles.add(new Triangle(dot, prev, next));
+                    prev = next;
+                }
+            }
         }
         return triangles;
     }

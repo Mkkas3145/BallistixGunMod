@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "ballistic:earthen_render",
+  "result": {
+    "id": "ballistic:earthen_render_slab",
+    "count": 2
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "ballistic:block/cinder_blocks_slab"
+    },
+    "type=double": {
+      "model": "ballistic:block/cinder_blocks"
+    },
+    "type=top": {
+      "model": "ballistic:block/cinder_blocks_slab_top"
+    }
+  }
+}

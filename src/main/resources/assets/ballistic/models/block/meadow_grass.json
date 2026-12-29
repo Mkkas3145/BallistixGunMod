@@ -1,0 +1,85 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "ballistic:block/meadow_grass_particle",
+    "top": "ballistic:block/meadow_grass",
+    "bottom": "ballistic:block/soil",
+    "side": "ballistic:block/meadow_grass_side"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#top",
+          "uv": [
+            0.8888888888888888,
+            0.8888888888888888,
+            2.6666666666666665,
+            2.6666666666666665
+          ],
+          "cullface": "up"
+        },
+        "down": {
+          "texture": "#bottom",
+          "uv": [
+            0.8888888888888888,
+            0.8888888888888888,
+            2.6666666666666665,
+            2.6666666666666665
+          ],
+          "cullface": "down"
+        },
+        "north": {
+          "texture": "#side",
+          "uv": [
+            0.8888888888888888,
+            0.8888888888888888,
+            2.6666666666666665,
+            2.6666666666666665
+          ],
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#side",
+          "uv": [
+            0.8888888888888888,
+            0.8888888888888888,
+            2.6666666666666665,
+            2.6666666666666665
+          ],
+          "cullface": "south"
+        },
+        "east": {
+          "texture": "#side",
+          "uv": [
+            0.8888888888888888,
+            0.8888888888888888,
+            2.6666666666666665,
+            2.6666666666666665
+          ],
+          "cullface": "east"
+        },
+        "west": {
+          "texture": "#side",
+          "uv": [
+            0.8888888888888888,
+            0.8888888888888888,
+            2.6666666666666665,
+            2.6666666666666665
+          ],
+          "cullface": "west"
+        }
+      }
+    }
+  ]
+}

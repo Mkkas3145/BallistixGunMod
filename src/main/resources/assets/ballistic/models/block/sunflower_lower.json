@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "ballistic:block/sunflower_lower",
+    "particle": "ballistic:block/sunflower_lower"
+  }
+}

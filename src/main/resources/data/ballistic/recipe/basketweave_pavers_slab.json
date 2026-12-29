@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "X": "ballistic:basketweave_pavers"
+  },
+  "pattern": [
+    "XXX"
+  ],
+  "result": {
+    "id": "ballistic:basketweave_pavers_slab",
+    "count": 6
+  }
+}

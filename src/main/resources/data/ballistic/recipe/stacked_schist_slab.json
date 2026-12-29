@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "X": "ballistic:stacked_schist"
+  },
+  "pattern": [
+    "XXX"
+  ],
+  "result": {
+    "id": "ballistic:stacked_schist_slab",
+    "count": 6
+  }
+}

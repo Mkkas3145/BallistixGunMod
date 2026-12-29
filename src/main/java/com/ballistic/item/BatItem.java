@@ -20,6 +20,10 @@ public final class BatItem extends Item {
 		WOOD(20, 9), IRON(22, 10), CROWBAR(16, 7), MACHETE(11, 4), KNIFE(10, 3), KATANA(13, 5), SLEDGEHAMMER(26, 12), FIRE_AXE(24, 11),
 		FIELD_SHOVEL(18, 8), STEEL_PIPE(15, 7);
 
+		public boolean breaksGlass() {
+			return this!=KNIFE && this!=KATANA && this!=MACHETE;
+		}
+
 		public boolean oneHanded() {
 			return this == STEEL_PIPE || alternatingCuts();
 		}

@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "ballistic:zinc_roof",
+  "result": {
+    "id": "ballistic:zinc_roof_slab",
+    "count": 2
+  }
+}

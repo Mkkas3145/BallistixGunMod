@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "ballistic:pine_fence",
+    "ballistic:spruce_fence",
+    "ballistic:douglas_fir_fence",
+    "ballistic:larch_fence",
+    "ballistic:sugi_fence",
+    "ballistic:hinoki_fence",
+    "ballistic:white_oak_fence",
+    "ballistic:birch_fence",
+    "ballistic:maple_fence",
+    "ballistic:beech_fence",
+    "ballistic:ash_fence",
+    "ballistic:walnut_fence"
+  ]
+}

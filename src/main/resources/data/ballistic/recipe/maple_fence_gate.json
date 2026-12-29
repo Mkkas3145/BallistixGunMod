@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "fence_gates",
+  "category": "redstone",
+  "key": {
+    "P": "ballistic:maple_planks",
+    "S": "minecraft:stick"
+  },
+  "pattern": [
+    "SPS",
+    "SPS"
+  ],
+  "result": {
+    "id": "ballistic:maple_fence_gate",
+    "count": 1
+  }
+}

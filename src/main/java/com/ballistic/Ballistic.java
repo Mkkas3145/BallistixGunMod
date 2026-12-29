@@ -3,6 +3,8 @@ package com.ballistic;
 import com.ballistic.gun.FirePayload;
 import com.ballistic.gun.TracerPayload;
 import com.ballistic.gun.GunFire;
+import com.ballistic.gun.WindowImpact;
+import com.ballistic.gun.WindowPayload;
 import com.ballistic.gun.GunReload;
 import com.ballistic.gun.ReloadPayload;
 import com.ballistic.item.ModItems;
@@ -21,8 +23,17 @@ public class Ballistic implements ModInitializer {
 	public void onInitialize() {
 		ModComponents.init();
 		ModItems.init();
+		ModBlocks.init();
+		PaneData.init();
+		GlassChip.init();
+		com.ballistic.world.Highlands.init();
 		com.ballistic.item.TransfusionItem.init();
 		ModSounds.init();
+		PayloadTypeRegistry.serverboundPlay().register(WindowPayload.TYPE,WindowPayload.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(WindowPayload.TYPE,(payload,context)->{
+			if (payload.melee()) WindowImpact.swing(context.player());
+			else GunFire.glass(context.player(),payload.shotId(),payload.step());
+		});
 		PayloadTypeRegistry.serverboundPlay().register(FirePayload.TYPE, FirePayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ReloadPayload.TYPE, ReloadPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(com.ballistic.gun.AimPayload.TYPE, com.ballistic.gun.AimPayload.CODEC);

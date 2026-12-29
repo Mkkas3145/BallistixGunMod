@@ -111,6 +111,10 @@ public final class Flamethrower {
 			ServerPlayer player = entry.getKey();
 			Stream stream = entry.getValue();
 			ServerLevel level = player.level();
+			if (com.ballistic.world.SpawnZone.contains(level)) {
+				iterator.remove();
+				continue;
+			}
 			long now = level.getGameTime();
 			if (now <= stream.until && !player.isRemoved() && player.isAlive() && !player.isSpectator() && is(player.getMainHandItem())
 					&& !player.isUnderWater()) {

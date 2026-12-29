@@ -7,8 +7,11 @@
 		"FirstPersonHandsAndItemsRendererMixin",
 		"FirstPersonHandsAndItemsMixin",
 		"GameRendererMixin",
+		"HighlandFogMixin",
 		"HudMixin",
 		"HumanoidModelMixin",
+		"IrisBlockMaterialMixin",
+		"PuddleRendererMixin",
 		"ItemModelResolverMixin",
 		"ItemStackRenderStateAccessor",
 		"LayerRenderStateAccessor",
@@ -17,7 +20,8 @@
 		"MouseHandlerMixin",
 		"ParticleEngineMixin",
 		"PlayerModelMixin",
-		"SoundEngineMixin"
+		"SoundEngineMixin",
+		"SpriteContentsAccessor"
 	],
 	"injectors": {
 		"defaultRequire": 1

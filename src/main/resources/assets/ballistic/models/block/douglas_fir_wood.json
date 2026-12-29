@@ -1,0 +1,6 @@
+{
+  "parent": "ballistic:block/douglas_fir_log",
+  "textures": {
+    "end": "ballistic:block/douglas_fir_bark"
+  }
+}

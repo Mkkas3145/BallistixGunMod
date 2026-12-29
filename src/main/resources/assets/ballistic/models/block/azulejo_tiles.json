@@ -1,0 +1,7 @@
+{
+  "parent": "ballistic:block/tile_square",
+  "textures": {
+    "tile": "ballistic:block/azulejo_tiles",
+    "grout": "ballistic:block/azulejo_tiles_grout"
+  }
+}

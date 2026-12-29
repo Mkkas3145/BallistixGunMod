@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "X": "ballistic:scallop_roof"
+  },
+  "pattern": [
+    "XXX"
+  ],
+  "result": {
+    "id": "ballistic:scallop_roof_slab",
+    "count": 6
+  }
+}

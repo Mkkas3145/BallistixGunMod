@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "ballistic:pine_door",
+    "ballistic:spruce_door",
+    "ballistic:douglas_fir_door",
+    "ballistic:larch_door",
+    "ballistic:sugi_door",
+    "ballistic:hinoki_door",
+    "ballistic:white_oak_door",
+    "ballistic:birch_door",
+    "ballistic:maple_door",
+    "ballistic:beech_door",
+    "ballistic:ash_door",
+    "ballistic:walnut_door"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "ballistic:block/earthen_render_slab"
+    },
+    "type=double": {
+      "model": "ballistic:block/earthen_render"
+    },
+    "type=top": {
+      "model": "ballistic:block/earthen_render_slab_top"
+    }
+  }
+}

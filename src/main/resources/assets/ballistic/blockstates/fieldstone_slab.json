@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "ballistic:block/fieldstone_slab"
+    },
+    "type=double": {
+      "model": "ballistic:block/fieldstone"
+    },
+    "type=top": {
+      "model": "ballistic:block/fieldstone_slab_top"
+    }
+  }
+}

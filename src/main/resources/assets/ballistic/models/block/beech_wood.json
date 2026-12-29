@@ -1,0 +1,6 @@
+{
+  "parent": "ballistic:block/beech_log",
+  "textures": {
+    "end": "ballistic:block/beech_bark"
+  }
+}

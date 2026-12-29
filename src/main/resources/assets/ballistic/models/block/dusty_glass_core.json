@@ -1,0 +1,44 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "ballistic:block/dusty_glass",
+    "glass": "ballistic:block/dusty_glass",
+    "rim": "ballistic:block/dusty_glass_rim"
+  },
+  "elements": [
+    {
+      "from": [
+        7,
+        0,
+        7
+      ],
+      "to": [
+        9,
+        16,
+        9
+      ],
+      "faces": {
+        "up": {
+          "texture": "#rim",
+          "uv": [
+            7,
+            7,
+            9,
+            9
+          ],
+          "cullface": "up"
+        },
+        "down": {
+          "texture": "#rim",
+          "uv": [
+            7,
+            7,
+            9,
+            9
+          ],
+          "cullface": "down"
+        }
+      }
+    }
+  ]
+}

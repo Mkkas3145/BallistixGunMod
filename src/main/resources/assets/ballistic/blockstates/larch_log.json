@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "ballistic:block/larch_log",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "ballistic:block/larch_log"
+    },
+    "axis=z": {
+      "model": "ballistic:block/larch_log",
+      "x": 90
+    }
+  }
+}

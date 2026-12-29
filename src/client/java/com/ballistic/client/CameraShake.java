@@ -7,6 +7,37 @@ package com.ballistic.client;
 public final class CameraShake {
 	private static final float[] applied = new float[3];
 
+	// Motion samplers reuse their output arrays and can disappear one tick after a hotbar change.
+	private static final float[] action = new float[3], start = new float[3];
+	private static int slot = -1;
+	private static java.lang.ref.WeakReference<Object> owner = new java.lang.ref.WeakReference<>(null);
+	private static boolean sampling;
+	private static long since;
+	private static final long SETTLE = 180_000_000L;
+
+	public static float[] action(Object player, int selected, float[] melee, float[] use, long now) {
+		boolean active = melee != null || use != null;
+		if (player == null || owner.get() != player) {
+			if (player == null) owner.clear();
+			else owner = new java.lang.ref.WeakReference<>(player);
+			since = now - SETTLE;
+			sampling = false;
+			java.util.Arrays.fill(action, 0);
+		} else if ((sampling && (!active || slot != selected)) || (slot != selected && now-since < SETTLE)) {
+			System.arraycopy(action, 0, start, 0, 3);
+			since = now;
+		}
+		slot = selected;
+		sampling = active;
+		float t = Math.clamp((now-since)/(float)SETTLE, 0, 1);
+		float blend = t*t*(3-2*t);
+		for (int i=0;i<3;i++) {
+			float target = (melee==null ? 0 : melee[i]) + (use==null ? 0 : use[i]);
+			action[i] = start[i]*(1-blend) + target*blend;
+		}
+		return active || t<1 ? action : null;
+	}
+
 	private CameraShake() {
 	}
 

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/door_top_left",
+  "textures": {
+    "top": "ballistic:block/hinoki_door_top",
+    "bottom": "ballistic:block/hinoki_door_bottom"
+  }
+}

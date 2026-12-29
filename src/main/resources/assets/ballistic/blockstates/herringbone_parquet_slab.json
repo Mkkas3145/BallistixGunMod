@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "ballistic:block/herringbone_parquet_slab"
+    },
+    "type=double": {
+      "model": "ballistic:block/herringbone_parquet"
+    },
+    "type=top": {
+      "model": "ballistic:block/herringbone_parquet_slab_top"
+    }
+  }
+}

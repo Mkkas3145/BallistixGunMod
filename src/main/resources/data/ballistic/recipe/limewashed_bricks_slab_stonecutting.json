@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "ballistic:limewashed_bricks",
+  "result": {
+    "id": "ballistic:limewashed_bricks_slab",
+    "count": 2
+  }
+}

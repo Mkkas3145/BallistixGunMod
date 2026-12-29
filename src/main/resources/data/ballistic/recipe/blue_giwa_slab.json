@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "X": "ballistic:blue_giwa"
+  },
+  "pattern": [
+    "XXX"
+  ],
+  "result": {
+    "id": "ballistic:blue_giwa_slab",
+    "count": 6
+  }
+}

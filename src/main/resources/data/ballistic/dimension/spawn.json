@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:overworld",
+  "generator": {
+    "type": "ballistic:spawn",
+    "biome": "minecraft:the_void"
+  }
+}

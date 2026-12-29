@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/door_top_left",
+  "textures": {
+    "top": "ballistic:block/larch_door_top",
+    "bottom": "ballistic:block/larch_door_bottom"
+  }
+}

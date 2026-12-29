@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "ballistic:fan_pavers",
+  "result": {
+    "id": "ballistic:fan_pavers_stairs",
+    "count": 1
+  }
+}

@@ -1,6 +1,10 @@
 package com.ballistic.client;
 
 import com.ballistic.item.BatItem;
+import com.ballistic.gun.WindowImpact;
+import com.ballistic.gun.WindowPayload;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.world.phys.BlockHitResult;
 import com.ballistic.item.BatItem.Timing;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -228,6 +232,13 @@ public final class BatSwing {
 			hitNanos = System.nanoTime();
 			mc.gameMode.attack(player, target);
 		} else {
+			BlockHitResult block=timing.breaksGlass()?WindowImpact.swingTarget(player,timing):null;
+			if (block!=null && WindowImpact.canStrike(player,block)
+					&& ClientPlayNetworking.canSend(WindowPayload.TYPE)) {
+				ClientPlayNetworking.send(new WindowPayload(true,0,0));
+				connected=true;
+				hitNanos=System.nanoTime();
+			}
 			player.resetAttackStrengthTicker();
 		}
 		player.swing(InteractionHand.MAIN_HAND, held.getAttackAnimation(), false);

@@ -1,0 +1,73 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "ballistic:block/dusty_glass_core"
+      }
+    },
+    {
+      "apply": {
+        "model": "ballistic:block/dusty_glass_north"
+      },
+      "when": {
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "ballistic:block/dusty_glass_north_face"
+      },
+      "when": {
+        "north": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "ballistic:block/dusty_glass_east"
+      },
+      "when": {
+        "east": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "ballistic:block/dusty_glass_east_face"
+      },
+      "when": {
+        "east": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "ballistic:block/dusty_glass_south"
+      },
+      "when": {
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "ballistic:block/dusty_glass_south_face"
+      },
+      "when": {
+        "south": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "ballistic:block/dusty_glass_west"
+      },
+      "when": {
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "ballistic:block/dusty_glass_west_face"
+      },
+      "when": {
+        "west": "false"
+      }
+    }
+  ]
+}

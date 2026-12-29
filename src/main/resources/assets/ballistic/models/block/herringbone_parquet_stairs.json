@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "ballistic:block/building_icon/herringbone_parquet",
+    "side": "ballistic:block/building_icon/herringbone_parquet",
+    "top": "ballistic:block/building_icon/herringbone_parquet"
+  }
+}

@@ -18,7 +18,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -79,7 +78,8 @@ public final class GunFire {
 	}
 
 	/** 쏜 탄 하나의 기록: 번호, 떠난 자리와 속도, 그 총의 수치, 쏜 시각 (틱). */
-	private record Shot(int id, Vec3 origin, Vec3 velocity, double muzzleSpeed, double drag, double range, float damage, long tick) {
+	private record Shot(int id, Vec3 origin, Vec3 velocity, double muzzleSpeed, double drag, double range, float damage, long tick,
+			net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension, Ballistics.Bullet replay) {
 	}
 
 	private GunFire() {
@@ -161,7 +161,7 @@ public final class GunFire {
 		while (shots.size() >= MAX_SHOTS) {
 			shots.removeFirst();
 		}
-		shots.addLast(new Shot(shot.shotId(), from, velocity, stats.muzzleVelocity(), stats.drag(), stats.range(), stats.damage(), now));
+		shots.addLast(new Shot(shot.shotId(), from, velocity, stats.muzzleVelocity(), stats.drag(), stats.range(), stats.damage(), now,level.dimension(),new Ballistics.Bullet(from,velocity,stats.drag())));
 
 		// 다른 플레이어에게 탄을 알린다. 각자 제 화면에서 탄을 날리고, 쏜 자리까지의 거리에 맞는 총성을 낸다
 		// (쏜 사람은 이미 제 화면에서 날리고 있고, 총성도 정확한 시점에 스테레오로 직접 튼다).
@@ -177,12 +177,33 @@ public final class GunFire {
 		}
 	}
 
+	// Only replay traces that intersect glazing. Repeated notifications resume the
+	// saved simulation and cannot break glass twice along an already checked path.
+	public static void glass(ServerPlayer player,int id,int step) {
+		if (com.ballistic.world.SpawnZone.contains(player.level())) return;
+		var shots=SHOTS.get(player);
+		if (shots==null || !player.isAlive() || player.isSpectator()) return;
+		ServerLevel level=player.level();
+		for (var shot:shots) {
+			if (shot.id()!=id || !shot.dimension().equals(level.dimension())) continue;
+			double elapsed=(level.getGameTime()-shot.tick())/20.0;
+			double requested=step*Ballistics.STEP;
+			if (step<1 || requested>Ballistics.MAX_SECONDS || elapsed<requested-EARLY_SLACK
+					|| elapsed>requested+LATE_SLACK) return;
+			var replay=shot.replay();
+			while (!replay.spent && replay.seconds+Ballistics.STEP*.5<requested)
+				Ballistics.step(level,player,replay);
+			return;
+		}
+	}
+
 	private static boolean finite(Vec3 v) {
 		return Double.isFinite(v.x) && Double.isFinite(v.y) && Double.isFinite(v.z);
 	}
 
 	/** 쏜 사람이 "내 탄이 이 엔티티에 맞았다"고 알려 왔다. 가능한 일이면 피해를 준다. */
 	public static void hit(ServerPlayer player, HitPayload report) {
+		if (com.ballistic.world.SpawnZone.contains(player.level())) return;
 		java.util.ArrayDeque<Shot> shots = SHOTS.get(player);
 		if (shots == null || !player.isAlive() || !finite(report.position())) {
 			return;
@@ -196,7 +217,7 @@ public final class GunFire {
 				break;
 			}
 		}
-		if (shot == null) {
+		if (shot == null || !shot.dimension().equals(player.level().dimension())) {
 			return;
 		}
 		ServerLevel level = player.level();
@@ -221,8 +242,8 @@ public final class GunFire {
 		if (bleeds && ((LivingEntity) target).getHealth() + ((LivingEntity) target).getAbsorptionAmount() < before) {
 			// 실제로 피해를 입었을 때만 피가 튄다. 맞은 자리에서 탄이 온 쪽으로 조금 띄운다
 			Vec3 outward = verifiedDirection.scale(-1.0);
-			BloodPayload blood = new BloodPayload(hit.add(outward.scale(0.055)), outward, player.getRandom().nextLong());
-			// 피 안개는 거리 제한 없이 보여야 하므로 같은 차원의 모두에게 보낸다.
+			BloodPayload blood = new BloodPayload(hit.add(outward.scale(0.055)), outward, player.getRandom().nextLong(), target.getId());
+			// 본인 피격 효과도 3인칭에서는 보여야 하므로 시점 판정은 클라이언트에서 한다.
 			// 핏방울과 혈흔의 64블록 제한은 받는 쪽(BloodEffects)에서 건다.
 			for (ServerPlayer viewer : level.players()) {
 				ServerPlayNetworking.send(viewer, blood);
@@ -258,8 +279,7 @@ public final class GunFire {
 			Vec3 closest = from.add(segment.scale(along));
 			boolean here = foot <= 1.0 && closest.distanceToSqr(hit) <= PATH_SLACK * PATH_SLACK;
 			Vec3 until = here ? closest : to;
-			if (from.distanceToSqr(until) > 1.0E-6 && level.clip(new ClipContext(from, until, ClipContext.Block.COLLIDER,
-					ClipContext.Fluid.NONE, net.minecraft.world.phys.shapes.CollisionContext.empty())).getType() != HitResult.Type.MISS) {
+			if (from.distanceToSqr(until) > 1.0E-6 && WindowImpact.trace(level,from,until,null,null).getType() != HitResult.Type.MISS) {
 				return "wall in the way";
 			}
 			if (here) {

@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "ballistic:buff_bricks",
+  "result": {
+    "id": "ballistic:buff_bricks_slab",
+    "count": 2
+  }
+}

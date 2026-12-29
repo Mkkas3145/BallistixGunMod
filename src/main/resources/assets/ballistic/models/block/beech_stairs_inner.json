@@ -1,0 +1,6 @@
+{
+  "parent": "ballistic:block/timber_stairs_inner",
+  "textures": {
+    "grain": "ballistic:block/beech_board"
+  }
+}

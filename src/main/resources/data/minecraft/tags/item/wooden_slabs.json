@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "ballistic:pine_slab",
+    "ballistic:spruce_slab",
+    "ballistic:douglas_fir_slab",
+    "ballistic:larch_slab",
+    "ballistic:sugi_slab",
+    "ballistic:hinoki_slab",
+    "ballistic:white_oak_slab",
+    "ballistic:birch_slab",
+    "ballistic:maple_slab",
+    "ballistic:beech_slab",
+    "ballistic:ash_slab",
+    "ballistic:walnut_slab"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "ballistic:fair_concrete",
+  "result": {
+    "id": "ballistic:fair_concrete_slab",
+    "count": 2
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/door_bottom_right_open",
+  "textures": {
+    "top": "ballistic:block/douglas_fir_door_top",
+    "bottom": "ballistic:block/douglas_fir_door_bottom"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "ballistic:block/silver_grass_upper",
+    "particle": "ballistic:block/silver_grass_upper"
+  }
+}

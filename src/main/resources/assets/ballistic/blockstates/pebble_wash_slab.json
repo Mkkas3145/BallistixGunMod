@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "ballistic:block/pebble_wash_slab"
+    },
+    "type=double": {
+      "model": "ballistic:block/pebble_wash"
+    },
+    "type=top": {
+      "model": "ballistic:block/pebble_wash_slab_top"
+    }
+  }
+}

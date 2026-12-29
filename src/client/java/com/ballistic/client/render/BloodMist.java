@@ -28,7 +28,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
 /**
- * 총알이 생물에 맞는 순간 피어나는 붉은 안개. 구 모양의 연기를 화면 공간에서 직접 그린다.
+ * 총알이 생물에 맞는 순간 피어나는 붉은 안개. 짧게 터지는 액체와 천천히 흩어지는 안개를 함께 그린다.
  * 안개의 밝기는 그 자리의 밝기를 따른다.
  */
 public final class BloodMist {
@@ -72,13 +72,13 @@ public final class BloodMist {
 		}
 	}
 
-	/** velocity: 안개가 퍼져 나가는 방향과 빠르기 (블록/틱). */
-	public static void spawn(ClientLevel world, Vec3 position, Vec3 velocity, float seed) {
+	/** direction은 탄환의 진행 방향이다. */
+	public static void spawn(ClientLevel world, Vec3 position, Vec3 direction, float seed, boolean ownHit) {
 		useLevel(world);
 		if (VOLUMES.size() == MAX_VOLUMES) {
 			VOLUMES.removeFirst();
 		}
-		VOLUMES.add(new Volume(position, velocity, seed));
+		VOLUMES.add(new Volume(position, direction, seed, ownHit));
 	}
 
 	public static void tick(Minecraft minecraft) {
@@ -109,10 +109,17 @@ public final class BloodMist {
 		Vec3 eye = camera.pos;
 		float partial = camera.cameraEntityPartialTicks;
 		VISIBLE.clear();
+		boolean firstPerson = camera.isFirstPerson && minecraft.getCameraEntity() == minecraft.player;
 		for (Volume volume : VOLUMES) {
-			Vec3 center = volume.previous.lerp(volume.position, partial);
-			float age = (volume.age + partial) / volume.lifetime;
-			float radius = 1.5F * (0.29F + volume.seed * 0.065F) * (1.0F + 1.05F * age);
+			if (firstPerson && volume.ownHit) continue;
+			float ticks = Math.clamp(volume.age + partial, 0F, (float) volume.lifetime);
+			float age = ticks / volume.lifetime;
+			// Expand quickly under drag. Only gravity moves the common origin
+			// so the forward jet and the shorter back spray stay at the wound.
+			Vec3 center = volume.origin.add(0, -.0026 * ticks * ticks, 0);
+			float remaining = 1F - age;
+			float burst = (float) -Math.expm1(-.61 * ticks);
+			float radius = (.13F + 1.30F * burst + .085F * age) * (.9F + .22F * volume.seed);
 			if (!camera.cullFrustum.isVisible(new AABB(center, center).inflate(radius))) {
 				continue;
 			}
@@ -121,7 +128,7 @@ public final class BloodMist {
 			if (bounds == null) {
 				continue;
 			}
-			float fade = Math.clamp((1.0F - age) / 0.80F, 0.0F, 1.0F);
+			float fade = Math.min(1F, remaining / .78F);
 			BlockPos at = BlockPos.containing(center);
 			float light = Math.max(MIN_LIGHT, level.getMaxLocalRawBrightness(at) / 15.0F);
 			VISIBLE.add(new Draw(relative, bounds, radius, age, fade * fade * (3.0F - 2.0F * fade), light, volume));
@@ -162,30 +169,23 @@ public final class BloodMist {
 	}
 
 	private static final class Volume {
+		final boolean ownHit;
 		final float seed;
 		final int lifetime;
 		final Vec3 direction;
-		Vec3 position;
-		Vec3 previous;
-		Vec3 velocity;
+		final Vec3 origin;
 		int age;
 
-		Volume(Vec3 position, Vec3 velocity, float seed) {
-			this.position = this.previous = position;
-			this.velocity = velocity.scale(0.65).add(0, 0.012, 0);
-			this.direction = velocity.lengthSqr() < 1.0e-8 ? new Vec3(0, 1, 0) : velocity.normalize();
+		Volume(Vec3 origin, Vec3 direction, float seed, boolean ownHit) {
+			this.origin = origin;
+			this.direction = direction;
+			this.ownHit = ownHit;
 			this.seed = seed;
-			this.lifetime = 9 + (int) (seed * 3);
+			this.lifetime = 8 + (int) (seed * 3);
 		}
 
 		boolean tick() {
-			if (++age >= lifetime) {
-				return true;
-			}
-			previous = position;
-			position = position.add(velocity);
-			velocity = velocity.scale(0.82).add(0, 0.0025, 0);
-			return false;
+			return ++age >= lifetime;
 		}
 	}
 

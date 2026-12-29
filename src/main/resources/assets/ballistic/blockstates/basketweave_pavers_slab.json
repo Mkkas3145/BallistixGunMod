@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "ballistic:block/basketweave_pavers_slab"
+    },
+    "type=double": {
+      "model": "ballistic:block/basketweave_pavers"
+    },
+    "type=top": {
+      "model": "ballistic:block/basketweave_pavers_slab_top"
+    }
+  }
+}

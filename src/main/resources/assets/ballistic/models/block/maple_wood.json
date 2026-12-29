@@ -1,0 +1,6 @@
+{
+  "parent": "ballistic:block/maple_log",
+  "textures": {
+    "end": "ballistic:block/maple_bark"
+  }
+}

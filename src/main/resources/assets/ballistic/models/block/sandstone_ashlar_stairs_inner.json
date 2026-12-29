@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "ballistic:block/building_icon/sandstone_ashlar",
+    "side": "ballistic:block/building_icon/sandstone_ashlar",
+    "top": "ballistic:block/building_icon/sandstone_ashlar"
+  }
+}

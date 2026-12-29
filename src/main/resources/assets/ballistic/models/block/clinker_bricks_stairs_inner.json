@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "ballistic:block/building_icon/clinker_bricks",
+    "side": "ballistic:block/building_icon/clinker_bricks",
+    "top": "ballistic:block/building_icon/clinker_bricks"
+  }
+}

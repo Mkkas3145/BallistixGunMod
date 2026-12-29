@@ -1,0 +1,7 @@
+{
+  "parent": "ballistic:block/tile_weave",
+  "textures": {
+    "tile": "ballistic:block/jade_weave_tiles",
+    "grout": "ballistic:block/jade_weave_tiles_grout"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "finish=0": {
+      "model": "ballistic:block/slate_roof"
+    },
+    "finish=1": {
+      "model": "ballistic:block/barrel_roof"
+    },
+    "finish=2": {
+      "model": "ballistic:block/black_giwa"
+    },
+    "finish=3": {
+      "model": "ballistic:block/iron_roof"
+    },
+    "finish=4": {
+      "model": "ballistic:block/cedar_roof"
+    }
+  }
+}

@@ -1,5 +1,5 @@
 {
-	"parent": "ballistic:item/ammo_box",
+	"parent": "ballistic:item/ammo_box_pistol",
 	"textures": {
 		"box": "ballistic:item/ammo_9mm"
 	}

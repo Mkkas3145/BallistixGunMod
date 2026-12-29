@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "planks",
+  "ingredients": [
+    "#ballistic:ash_logs"
+  ],
+  "result": {
+    "id": "ballistic:ash_planks",
+    "count": 4
+  }
+}

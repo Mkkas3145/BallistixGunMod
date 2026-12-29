@@ -1,0 +1,7 @@
+{
+  "parent": "ballistic:block/tile_wide",
+  "textures": {
+    "tile": "ballistic:block/travertine_tiles",
+    "grout": "ballistic:block/travertine_tiles_grout"
+  }
+}

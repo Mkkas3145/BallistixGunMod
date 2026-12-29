@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "ballistic:block/building_icon/half_timber",
+    "side": "ballistic:block/building_icon/half_timber",
+    "top": "ballistic:block/building_icon/half_timber"
+  }
+}

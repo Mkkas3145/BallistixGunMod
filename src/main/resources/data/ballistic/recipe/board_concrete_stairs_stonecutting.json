@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "ballistic:board_concrete",
+  "result": {
+    "id": "ballistic:board_concrete_stairs",
+    "count": 1
+  }
+}

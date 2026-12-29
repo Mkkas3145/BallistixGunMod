@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "ballistic:block/pine_slab"
+    },
+    "type=double": {
+      "model": "ballistic:block/pine_planks"
+    },
+    "type=top": {
+      "model": "ballistic:block/pine_slab_top"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "bark",
+  "category": "building",
+  "key": {
+    "L": "ballistic:douglas_fir_log"
+  },
+  "pattern": [
+    "LL",
+    "LL"
+  ],
+  "result": {
+    "id": "ballistic:douglas_fir_wood",
+    "count": 3
+  }
+}

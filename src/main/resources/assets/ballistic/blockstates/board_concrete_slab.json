@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "ballistic:block/board_concrete_slab"
+    },
+    "type=double": {
+      "model": "ballistic:block/board_concrete"
+    },
+    "type=top": {
+      "model": "ballistic:block/board_concrete_slab_top"
+    }
+  }
+}

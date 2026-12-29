@@ -1,0 +1,6 @@
+{
+  "parent": "ballistic:block/white_oak_log",
+  "textures": {
+    "end": "ballistic:block/white_oak_bark_cap"
+  }
+}

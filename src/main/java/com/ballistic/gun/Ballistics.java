@@ -50,6 +50,8 @@ public final class Ballistics {
 		public double travelled;
 		/** 맞았거나 사라졌다. */
 		public boolean spent;
+		public int windows;
+		private @Nullable BlockPos passed;
 
 		public Bullet(Vec3 position, Vec3 velocity, double drag) {
 			this.position = position;
@@ -133,8 +135,11 @@ public final class Ballistics {
 			bullet.spent = true;
 			return null;
 		}
-		BlockHitResult block = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
-				CollisionContext.empty()));
+		return trace(level,shooter,bullet,from,to);
+	}
+
+	private static @Nullable Impact trace(Level level,@Nullable Entity shooter,Bullet bullet,Vec3 from,Vec3 to) {
+		BlockHitResult block=WindowImpact.trace(level,from,to,bullet.passed,null);
 		Vec3 end = block.getType() != HitResult.Type.MISS ? block.getLocation() : to;
 		Entity hit = null;
 		Vec3 hitAt = null;
@@ -150,8 +155,19 @@ public final class Ballistics {
 		if (hit != null) {
 			end = hitAt;
 		}
+		if (shooter instanceof net.minecraft.world.entity.player.Player player && bullet.windows<8
+				&& WindowImpact.chipsInPath(player,from,end,false)) bullet.windows++;
 		bullet.travelled += from.distanceTo(end);
 		bullet.position = end;
+		if (hit==null && block.getType()==HitResult.Type.BLOCK && bullet.windows<8
+				&& WindowImpact.paneHit(level,block)
+				&& (level.isClientSide() || shooter instanceof net.minecraft.server.level.ServerPlayer player
+						&& WindowImpact.breakAt(player,block,false,bullet.velocity))) {
+			bullet.passed=block.getBlockPos().immutable();
+			bullet.windows++;
+			// Finish this same time slice. Even a wall just behind the pane must stop the shot.
+			return end.distanceToSqr(to)<1.0E-12?null:trace(level,shooter,bullet,end,to);
+		}
 		if (hit != null || block.getType() != HitResult.Type.MISS) {
 			bullet.spent = true;
 			return new Impact(end, hit, block);

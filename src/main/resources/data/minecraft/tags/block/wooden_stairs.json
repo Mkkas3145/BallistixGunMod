@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "ballistic:pine_stairs",
+    "ballistic:spruce_stairs",
+    "ballistic:douglas_fir_stairs",
+    "ballistic:larch_stairs",
+    "ballistic:sugi_stairs",
+    "ballistic:hinoki_stairs",
+    "ballistic:white_oak_stairs",
+    "ballistic:birch_stairs",
+    "ballistic:maple_stairs",
+    "ballistic:beech_stairs",
+    "ballistic:ash_stairs",
+    "ballistic:walnut_stairs"
+  ]
+}

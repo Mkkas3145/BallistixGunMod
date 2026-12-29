@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "ballistic:herringbone_parquet",
+  "result": {
+    "id": "ballistic:herringbone_parquet_stairs",
+    "count": 1
+  }
+}

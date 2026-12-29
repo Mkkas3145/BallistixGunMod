@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "ballistic:fieldstone",
+  "result": {
+    "id": "ballistic:fieldstone_slab",
+    "count": 2
+  }
+}

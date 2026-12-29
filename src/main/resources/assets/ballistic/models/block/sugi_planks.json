@@ -1,0 +1,6 @@
+{
+  "parent": "ballistic:block/timber_planks",
+  "textures": {
+    "grain": "ballistic:block/sugi_planks"
+  }
+}

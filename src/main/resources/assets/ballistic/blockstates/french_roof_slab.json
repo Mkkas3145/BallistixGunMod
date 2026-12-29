@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "ballistic:block/french_roof_slab"
+    },
+    "type=double": {
+      "model": "ballistic:block/french_roof"
+    },
+    "type=top": {
+      "model": "ballistic:block/french_roof_slab_top"
+    }
+  }
+}

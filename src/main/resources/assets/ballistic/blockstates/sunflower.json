@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "ballistic:block/sunflower_lower"
+    },
+    "half=upper": {
+      "model": "ballistic:block/sunflower_upper"
+    }
+  }
+}

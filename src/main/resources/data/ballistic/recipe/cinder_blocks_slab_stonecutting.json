@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "ballistic:cinder_blocks",
+  "result": {
+    "id": "ballistic:cinder_blocks_slab",
+    "count": 2
+  }
+}

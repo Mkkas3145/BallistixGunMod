@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "ballistic:pebble_wash",
+  "result": {
+    "id": "ballistic:pebble_wash_slab",
+    "count": 2
+  }
+}

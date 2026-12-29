@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "ballistic:block/building_icon/stacked_schist",
+    "side": "ballistic:block/building_icon/stacked_schist",
+    "top": "ballistic:block/building_icon/stacked_schist"
+  }
+}

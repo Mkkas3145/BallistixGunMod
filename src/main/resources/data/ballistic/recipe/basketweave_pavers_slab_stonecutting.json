@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "ballistic:basketweave_pavers",
+  "result": {
+    "id": "ballistic:basketweave_pavers_slab",
+    "count": 2
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "wooden_slabs",
+  "category": "building",
+  "key": {
+    "P": "ballistic:white_oak_planks"
+  },
+  "pattern": [
+    "PPP"
+  ],
+  "result": {
+    "id": "ballistic:white_oak_slab",
+    "count": 6
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "ballistic:block/tall_wheat_lower",
+    "particle": "ballistic:block/tall_wheat_lower"
+  }
+}

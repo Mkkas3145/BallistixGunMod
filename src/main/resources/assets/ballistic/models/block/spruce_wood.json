@@ -1,0 +1,6 @@
+{
+  "parent": "ballistic:block/spruce_log",
+  "textures": {
+    "end": "ballistic:block/spruce_bark"
+  }
+}

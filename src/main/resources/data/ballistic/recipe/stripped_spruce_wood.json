@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "bark",
+  "category": "building",
+  "key": {
+    "L": "ballistic:stripped_spruce_log"
+  },
+  "pattern": [
+    "LL",
+    "LL"
+  ],
+  "result": {
+    "id": "ballistic:stripped_spruce_wood",
+    "count": 3
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "ballistic:block/tile_square",
+  "textures": {
+    "tile": "ballistic:block/terracotta_tiles",
+    "grout": "ballistic:block/terracotta_tiles_grout"
+  }
+}

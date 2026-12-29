@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "ballistic:basalt_ashlar",
+  "result": {
+    "id": "ballistic:basalt_ashlar_stairs",
+    "count": 1
+  }
+}

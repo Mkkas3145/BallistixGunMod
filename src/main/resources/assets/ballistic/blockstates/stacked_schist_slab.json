@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "ballistic:block/stacked_schist_slab"
+    },
+    "type=double": {
+      "model": "ballistic:block/stacked_schist"
+    },
+    "type=top": {
+      "model": "ballistic:block/stacked_schist_slab_top"
+    }
+  }
+}

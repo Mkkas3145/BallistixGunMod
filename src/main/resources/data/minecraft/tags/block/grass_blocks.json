@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "ballistic:meadow_grass",
+    "ballistic:dry_grass",
+    "ballistic:mossy_soil",
+    "ballistic:forest_floor"
+  ]
+}

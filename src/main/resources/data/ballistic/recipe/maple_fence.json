@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "wooden_fences",
+  "category": "building",
+  "key": {
+    "P": "ballistic:maple_planks",
+    "S": "minecraft:stick"
+  },
+  "pattern": [
+    "PSP",
+    "PSP"
+  ],
+  "result": {
+    "id": "ballistic:maple_fence",
+    "count": 3
+  }
+}

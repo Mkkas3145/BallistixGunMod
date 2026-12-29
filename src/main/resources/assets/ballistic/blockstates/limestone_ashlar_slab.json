@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "ballistic:block/limestone_ashlar_slab"
+    },
+    "type=double": {
+      "model": "ballistic:block/limestone_ashlar"
+    },
+    "type=top": {
+      "model": "ballistic:block/limestone_ashlar_slab_top"
+    }
+  }
+}

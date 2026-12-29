@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/wall_inventory",
+  "textures": {
+    "wall": "ballistic:block/building_icon/roman_bricks"
+  }
+}

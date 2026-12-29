@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "ballistic:block/building_icon/fieldstone",
+    "side": "ballistic:block/building_icon/fieldstone",
+    "top": "ballistic:block/building_icon/fieldstone"
+  }
+}

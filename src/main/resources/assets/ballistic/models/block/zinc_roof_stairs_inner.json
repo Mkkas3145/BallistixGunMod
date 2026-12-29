@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "ballistic:block/building_icon/zinc_roof",
+    "side": "ballistic:block/building_icon/zinc_roof",
+    "top": "ballistic:block/building_icon/zinc_roof"
+  }
+}

@@ -8,6 +8,7 @@ import com.ballistic.client.BulletPass;
 import com.ballistic.client.impact.BlockImpactEffects;
 import com.ballistic.gun.Ballistics;
 import com.ballistic.gun.HitPayload;
+import com.ballistic.gun.WindowPayload;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -173,7 +174,10 @@ public final class BulletFlight {
 			flying.previous = bullet.position;
 			flying.previousTravelled = bullet.travelled;
 			double speed = bullet.velocity.length();
+			int windows=bullet.windows;
 			Ballistics.Impact impact = Ballistics.step(level, shooter, bullet);
+			if (mine && windows!=bullet.windows && ClientPlayNetworking.canSend(WindowPayload.TYPE))
+				ClientPlayNetworking.send(new WindowPayload(false,flying.shotId,(int)Math.round(bullet.seconds/Ballistics.STEP)));
 			if (!mine && !bullet.spent || !mine && impact != null) {
 				// 남의 탄이 지나간 토막: 내 머리 가까이였으면 스치는 소리
 				BulletPass.onShot(minecraft, flying.shooterId, flying.previous, bullet.position);

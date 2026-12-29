@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "ballistic:block/tall_wheat_lower"
+    },
+    "half=upper": {
+      "model": "ballistic:block/tall_wheat_upper"
+    }
+  }
+}

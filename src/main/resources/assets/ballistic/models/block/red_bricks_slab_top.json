@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "ballistic:block/building_icon/red_bricks",
+    "side": "ballistic:block/building_icon/red_bricks",
+    "top": "ballistic:block/building_icon/red_bricks"
+  }
+}

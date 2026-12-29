@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "ballistic:block/hazard_barrier",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "ballistic:block/hazard_barrier",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "ballistic:block/hazard_barrier",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "ballistic:block/hazard_barrier",
+      "y": 270
+    }
+  }
+}

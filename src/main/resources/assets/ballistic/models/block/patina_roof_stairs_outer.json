@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "ballistic:block/building_icon/patina_roof",
+    "side": "ballistic:block/building_icon/patina_roof",
+    "top": "ballistic:block/building_icon/patina_roof"
+  }
+}

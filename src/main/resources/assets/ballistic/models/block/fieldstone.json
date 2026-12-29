@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "ballistic:block/building_icon/fieldstone"
+  }
+}

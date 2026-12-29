@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "ballistic:white_stucco",
+  "result": {
+    "id": "ballistic:white_stucco_slab",
+    "count": 2
+  }
+}

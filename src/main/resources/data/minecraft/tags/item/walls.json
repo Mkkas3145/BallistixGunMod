@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "ballistic:red_bricks_wall",
+    "ballistic:reclaimed_bricks_wall",
+    "ballistic:buff_bricks_wall",
+    "ballistic:clinker_bricks_wall",
+    "ballistic:limewashed_bricks_wall",
+    "ballistic:roman_bricks_wall",
+    "ballistic:limestone_ashlar_wall",
+    "ballistic:basalt_ashlar_wall",
+    "ballistic:sandstone_ashlar_wall",
+    "ballistic:fieldstone_wall",
+    "ballistic:stacked_schist_wall",
+    "ballistic:granite_rubble_wall"
+  ]
+}

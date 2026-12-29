@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "ballistic:block/fan_pavers_slab"
+    },
+    "type=double": {
+      "model": "ballistic:block/fan_pavers"
+    },
+    "type=top": {
+      "model": "ballistic:block/fan_pavers_slab_top"
+    }
+  }
+}

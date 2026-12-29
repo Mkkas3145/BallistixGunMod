@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "planks",
+  "ingredients": [
+    "#ballistic:douglas_fir_logs"
+  ],
+  "result": {
+    "id": "ballistic:douglas_fir_planks",
+    "count": 4
+  }
+}

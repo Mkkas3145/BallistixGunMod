@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "ballistic:block/douglas_fir_slab"
+    },
+    "type=double": {
+      "model": "ballistic:block/douglas_fir_planks"
+    },
+    "type=top": {
+      "model": "ballistic:block/douglas_fir_slab_top"
+    }
+  }
+}

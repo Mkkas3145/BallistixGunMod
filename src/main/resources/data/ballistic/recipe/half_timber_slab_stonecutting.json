@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "ballistic:half_timber",
+  "result": {
+    "id": "ballistic:half_timber_slab",
+    "count": 2
+  }
+}

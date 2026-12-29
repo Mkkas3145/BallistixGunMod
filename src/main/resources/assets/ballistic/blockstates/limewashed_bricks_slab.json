@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "ballistic:block/limewashed_bricks_slab"
+    },
+    "type=double": {
+      "model": "ballistic:block/limewashed_bricks"
+    },
+    "type=top": {
+      "model": "ballistic:block/limewashed_bricks_slab_top"
+    }
+  }
+}

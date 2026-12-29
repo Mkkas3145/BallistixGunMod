@@ -1,0 +1,19 @@
+{
+  "replace": false,
+  "values": [
+    "ballistic:wild_grass",
+    "ballistic:tall_wild_grass",
+    "ballistic:clover",
+    "ballistic:bracken",
+    "ballistic:foxtail",
+    "ballistic:silver_grass",
+    "ballistic:daisy",
+    "ballistic:field_poppy",
+    "ballistic:cornflower",
+    "ballistic:cosmos",
+    "ballistic:lavender",
+    "ballistic:wheat",
+    "ballistic:tall_wheat",
+    "ballistic:sunflower"
+  ]
+}

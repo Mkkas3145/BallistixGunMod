@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "wooden_trapdoors",
+  "category": "redstone",
+  "key": {
+    "P": "ballistic:pine_planks"
+  },
+  "pattern": [
+    "PPP",
+    "PPP"
+  ],
+  "result": {
+    "id": "ballistic:pine_trapdoor",
+    "count": 2
+  }
+}

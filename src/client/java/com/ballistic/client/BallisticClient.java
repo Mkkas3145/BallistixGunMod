@@ -15,6 +15,20 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 public class BallisticClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
+		net.minecraft.client.renderer.entity.EntityRenderers.register(
+				net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER,
+				com.ballistic.GlassChip.TYPE,com.ballistic.client.render.ChipRenderer::new);
+		com.ballistic.client.render.ReliefBlockModel.init();
+		com.ballistic.client.render.TileModel.init();
+		com.ballistic.client.render.TimberModel.init();
+		com.ballistic.client.render.WildGrassModel.init();
+		com.ballistic.client.render.MeadowPlantModel.init();
+		com.ballistic.client.render.RoadPropModel.init();
+		com.ballistic.client.render.CanopyModel.init();
+		com.ballistic.client.render.BuildingModel.init();
+		com.ballistic.client.render.RoofPanelModel.init();
+		com.ballistic.client.render.MaterialBlendModel.init();
+		ClientTickEvents.END_CLIENT_TICK.register(com.ballistic.client.render.HighlandAir::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(AimState::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(BatSwing::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(com.ballistic.client.sound.MedicalSounds::tick);
@@ -79,7 +93,8 @@ public class BallisticClient implements ClientModInitializer {
 				(payload, context) -> com.ballistic.client.render.ThirdPersonPose.onPose(payload));
 		ClientPlayNetworking.registerGlobalReceiver(BloodPayload.TYPE, (payload, context) -> {
 			if (context.client().level != null) {
-				BloodEffects.bulletHit(context.client().level, payload.hit(), payload.outward(), payload.seed());
+				BloodEffects.bulletHit(context.client().level, payload.hit(), payload.outward(), payload.seed(),
+						payload.targetId() == context.player().getId());
 			}
 		});
 		// 사격은 프레임마다 실제 시간으로 처리한다 (예광탄 그리기보다 먼저 등록)

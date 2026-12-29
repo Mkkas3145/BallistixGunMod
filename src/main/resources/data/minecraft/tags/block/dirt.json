@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "ballistic:soil",
+    "ballistic:wet_mud"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "minecraft:gray_terracotta",
+  "result": {
+    "id": "ballistic:charcoal_porcelain_tiles"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "ballistic:block/building_icon/blue_giwa",
+    "side": "ballistic:block/building_icon/blue_giwa",
+    "top": "ballistic:block/building_icon/blue_giwa"
+  }
+}

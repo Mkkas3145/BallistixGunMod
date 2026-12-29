@@ -1,0 +1,6 @@
+{
+  "parent": "ballistic:block/sugi_log",
+  "textures": {
+    "end": "ballistic:block/sugi_bark_cap"
+  }
+}

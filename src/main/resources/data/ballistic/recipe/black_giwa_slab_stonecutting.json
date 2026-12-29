@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "ballistic:black_giwa",
+  "result": {
+    "id": "ballistic:black_giwa_slab",
+    "count": 2
+  }
+}

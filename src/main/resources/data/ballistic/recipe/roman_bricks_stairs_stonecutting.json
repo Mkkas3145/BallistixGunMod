@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "ballistic:roman_bricks",
+  "result": {
+    "id": "ballistic:roman_bricks_stairs",
+    "count": 1
+  }
+}

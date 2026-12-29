@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "planks",
+  "ingredients": [
+    "#ballistic:sugi_logs"
+  ],
+  "result": {
+    "id": "ballistic:sugi_planks",
+    "count": 4
+  }
+}

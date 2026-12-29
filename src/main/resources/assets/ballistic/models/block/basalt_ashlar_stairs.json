@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "ballistic:block/building_icon/basalt_ashlar",
+    "side": "ballistic:block/building_icon/basalt_ashlar",
+    "top": "ballistic:block/building_icon/basalt_ashlar"
+  }
+}

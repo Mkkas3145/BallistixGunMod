@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "ballistic:pine_planks",
+    "ballistic:spruce_planks",
+    "ballistic:douglas_fir_planks",
+    "ballistic:larch_planks",
+    "ballistic:sugi_planks",
+    "ballistic:hinoki_planks",
+    "ballistic:white_oak_planks",
+    "ballistic:birch_planks",
+    "ballistic:maple_planks",
+    "ballistic:beech_planks",
+    "ballistic:ash_planks",
+    "ballistic:walnut_planks"
+  ]
+}

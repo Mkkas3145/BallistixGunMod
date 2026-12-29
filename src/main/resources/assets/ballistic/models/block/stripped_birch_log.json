@@ -1,0 +1,7 @@
+{
+  "parent": "ballistic:block/timber_stripped_log",
+  "textures": {
+    "side": "ballistic:block/birch_peeled",
+    "end": "ballistic:block/birch_stripped_end"
+  }
+}

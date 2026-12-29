@@ -1,0 +1,6 @@
+{
+  "parent": "ballistic:block/ash_log",
+  "textures": {
+    "end": "ballistic:block/ash_bark_cap"
+  }
+}

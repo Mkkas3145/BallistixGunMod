@@ -1,0 +1,6 @@
+{
+  "parent": "ballistic:block/timber_stairs",
+  "textures": {
+    "grain": "ballistic:block/maple_board"
+  }
+}

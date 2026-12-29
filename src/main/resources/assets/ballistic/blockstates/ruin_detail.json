@@ -1,0 +1,388 @@
+{
+  "variants": {
+    "kind=scrub,facing=north": {
+      "model": "ballistic:block/remnants/scrub",
+      "y": 0
+    },
+    "kind=scrub,facing=east": {
+      "model": "ballistic:block/remnants/scrub",
+      "y": 90
+    },
+    "kind=scrub,facing=south": {
+      "model": "ballistic:block/remnants/scrub",
+      "y": 180
+    },
+    "kind=scrub,facing=west": {
+      "model": "ballistic:block/remnants/scrub",
+      "y": 270
+    },
+    "kind=bramble,facing=north": {
+      "model": "ballistic:block/remnants/bramble",
+      "y": 0
+    },
+    "kind=bramble,facing=east": {
+      "model": "ballistic:block/remnants/bramble",
+      "y": 90
+    },
+    "kind=bramble,facing=south": {
+      "model": "ballistic:block/remnants/bramble",
+      "y": 180
+    },
+    "kind=bramble,facing=west": {
+      "model": "ballistic:block/remnants/bramble",
+      "y": 270
+    },
+    "kind=sapling,facing=north": {
+      "model": "ballistic:block/remnants/sapling",
+      "y": 0
+    },
+    "kind=sapling,facing=east": {
+      "model": "ballistic:block/remnants/sapling",
+      "y": 90
+    },
+    "kind=sapling,facing=south": {
+      "model": "ballistic:block/remnants/sapling",
+      "y": 180
+    },
+    "kind=sapling,facing=west": {
+      "model": "ballistic:block/remnants/sapling",
+      "y": 270
+    },
+    "kind=weeds,facing=north": {
+      "model": "ballistic:block/remnants/weeds",
+      "y": 0
+    },
+    "kind=weeds,facing=east": {
+      "model": "ballistic:block/remnants/weeds",
+      "y": 90
+    },
+    "kind=weeds,facing=south": {
+      "model": "ballistic:block/remnants/weeds",
+      "y": 180
+    },
+    "kind=weeds,facing=west": {
+      "model": "ballistic:block/remnants/weeds",
+      "y": 270
+    },
+    "kind=roots,facing=north": {
+      "model": "ballistic:block/remnants/roots",
+      "y": 0
+    },
+    "kind=roots,facing=east": {
+      "model": "ballistic:block/remnants/roots",
+      "y": 90
+    },
+    "kind=roots,facing=south": {
+      "model": "ballistic:block/remnants/roots",
+      "y": 180
+    },
+    "kind=roots,facing=west": {
+      "model": "ballistic:block/remnants/roots",
+      "y": 270
+    },
+    "kind=rebar,facing=north": {
+      "model": "ballistic:block/remnants/rebar",
+      "y": 0
+    },
+    "kind=rebar,facing=east": {
+      "model": "ballistic:block/remnants/rebar",
+      "y": 90
+    },
+    "kind=rebar,facing=south": {
+      "model": "ballistic:block/remnants/rebar",
+      "y": 180
+    },
+    "kind=rebar,facing=west": {
+      "model": "ballistic:block/remnants/rebar",
+      "y": 270
+    },
+    "kind=spall,facing=north": {
+      "model": "ballistic:block/remnants/spall",
+      "y": 0
+    },
+    "kind=spall,facing=east": {
+      "model": "ballistic:block/remnants/spall",
+      "y": 90
+    },
+    "kind=spall,facing=south": {
+      "model": "ballistic:block/remnants/spall",
+      "y": 180
+    },
+    "kind=spall,facing=west": {
+      "model": "ballistic:block/remnants/spall",
+      "y": 270
+    },
+    "kind=slab,facing=north": {
+      "model": "ballistic:block/remnants/slab",
+      "y": 0
+    },
+    "kind=slab,facing=east": {
+      "model": "ballistic:block/remnants/slab",
+      "y": 90
+    },
+    "kind=slab,facing=south": {
+      "model": "ballistic:block/remnants/slab",
+      "y": 180
+    },
+    "kind=slab,facing=west": {
+      "model": "ballistic:block/remnants/slab",
+      "y": 270
+    },
+    "kind=broken_pane,facing=north": {
+      "model": "ballistic:block/remnants/broken_pane",
+      "y": 0
+    },
+    "kind=broken_pane,facing=east": {
+      "model": "ballistic:block/remnants/broken_pane",
+      "y": 90
+    },
+    "kind=broken_pane,facing=south": {
+      "model": "ballistic:block/remnants/broken_pane",
+      "y": 180
+    },
+    "kind=broken_pane,facing=west": {
+      "model": "ballistic:block/remnants/broken_pane",
+      "y": 270
+    },
+    "kind=debris,facing=north": {
+      "model": "ballistic:block/remnants/debris",
+      "y": 0
+    },
+    "kind=debris,facing=east": {
+      "model": "ballistic:block/remnants/debris",
+      "y": 90
+    },
+    "kind=debris,facing=south": {
+      "model": "ballistic:block/remnants/debris",
+      "y": 180
+    },
+    "kind=debris,facing=west": {
+      "model": "ballistic:block/remnants/debris",
+      "y": 270
+    },
+    "kind=case,facing=north": {
+      "model": "ballistic:block/remnants/case",
+      "y": 0
+    },
+    "kind=case,facing=east": {
+      "model": "ballistic:block/remnants/case",
+      "y": 90
+    },
+    "kind=case,facing=south": {
+      "model": "ballistic:block/remnants/case",
+      "y": 180
+    },
+    "kind=case,facing=west": {
+      "model": "ballistic:block/remnants/case",
+      "y": 270
+    },
+    "kind=refuse,facing=north": {
+      "model": "ballistic:block/remnants/refuse",
+      "y": 0
+    },
+    "kind=refuse,facing=east": {
+      "model": "ballistic:block/remnants/refuse",
+      "y": 90
+    },
+    "kind=refuse,facing=south": {
+      "model": "ballistic:block/remnants/refuse",
+      "y": 180
+    },
+    "kind=refuse,facing=west": {
+      "model": "ballistic:block/remnants/refuse",
+      "y": 270
+    },
+    "kind=cart,facing=north": {
+      "model": "ballistic:block/remnants/cart",
+      "y": 0
+    },
+    "kind=cart,facing=east": {
+      "model": "ballistic:block/remnants/cart",
+      "y": 90
+    },
+    "kind=cart,facing=south": {
+      "model": "ballistic:block/remnants/cart",
+      "y": 180
+    },
+    "kind=cart,facing=west": {
+      "model": "ballistic:block/remnants/cart",
+      "y": 270
+    },
+    "kind=chair_down,facing=north": {
+      "model": "ballistic:block/remnants/chair_down",
+      "y": 0
+    },
+    "kind=chair_down,facing=east": {
+      "model": "ballistic:block/remnants/chair_down",
+      "y": 90
+    },
+    "kind=chair_down,facing=south": {
+      "model": "ballistic:block/remnants/chair_down",
+      "y": 180
+    },
+    "kind=chair_down,facing=west": {
+      "model": "ballistic:block/remnants/chair_down",
+      "y": 270
+    },
+    "kind=bedroll,facing=north": {
+      "model": "ballistic:block/remnants/bedroll",
+      "y": 0
+    },
+    "kind=bedroll,facing=east": {
+      "model": "ballistic:block/remnants/bedroll",
+      "y": 90
+    },
+    "kind=bedroll,facing=south": {
+      "model": "ballistic:block/remnants/bedroll",
+      "y": 180
+    },
+    "kind=bedroll,facing=west": {
+      "model": "ballistic:block/remnants/bedroll",
+      "y": 270
+    },
+    "kind=poster,facing=north": {
+      "model": "ballistic:block/remnants/poster",
+      "y": 0
+    },
+    "kind=poster,facing=east": {
+      "model": "ballistic:block/remnants/poster",
+      "y": 90
+    },
+    "kind=poster,facing=south": {
+      "model": "ballistic:block/remnants/poster",
+      "y": 180
+    },
+    "kind=poster,facing=west": {
+      "model": "ballistic:block/remnants/poster",
+      "y": 270
+    },
+    "kind=pennant,facing=north": {
+      "model": "ballistic:block/remnants/pennant",
+      "y": 0
+    },
+    "kind=pennant,facing=east": {
+      "model": "ballistic:block/remnants/pennant",
+      "y": 90
+    },
+    "kind=pennant,facing=south": {
+      "model": "ballistic:block/remnants/pennant",
+      "y": 180
+    },
+    "kind=pennant,facing=west": {
+      "model": "ballistic:block/remnants/pennant",
+      "y": 270
+    },
+    "kind=sign,facing=north": {
+      "model": "ballistic:block/remnants/sign",
+      "y": 0
+    },
+    "kind=sign,facing=east": {
+      "model": "ballistic:block/remnants/sign",
+      "y": 90
+    },
+    "kind=sign,facing=south": {
+      "model": "ballistic:block/remnants/sign",
+      "y": 180
+    },
+    "kind=sign,facing=west": {
+      "model": "ballistic:block/remnants/sign",
+      "y": 270
+    },
+    "kind=fence,facing=north": {
+      "model": "ballistic:block/remnants/fence",
+      "y": 0
+    },
+    "kind=fence,facing=east": {
+      "model": "ballistic:block/remnants/fence",
+      "y": 90
+    },
+    "kind=fence,facing=south": {
+      "model": "ballistic:block/remnants/fence",
+      "y": 180
+    },
+    "kind=fence,facing=west": {
+      "model": "ballistic:block/remnants/fence",
+      "y": 270
+    },
+    "kind=lamp,facing=north": {
+      "model": "ballistic:block/remnants/lamp",
+      "y": 0
+    },
+    "kind=lamp,facing=east": {
+      "model": "ballistic:block/remnants/lamp",
+      "y": 90
+    },
+    "kind=lamp,facing=south": {
+      "model": "ballistic:block/remnants/lamp",
+      "y": 180
+    },
+    "kind=lamp,facing=west": {
+      "model": "ballistic:block/remnants/lamp",
+      "y": 270
+    },
+    "kind=mast,facing=north": {
+      "model": "ballistic:block/remnants/mast",
+      "y": 0
+    },
+    "kind=mast,facing=east": {
+      "model": "ballistic:block/remnants/mast",
+      "y": 90
+    },
+    "kind=mast,facing=south": {
+      "model": "ballistic:block/remnants/mast",
+      "y": 180
+    },
+    "kind=mast,facing=west": {
+      "model": "ballistic:block/remnants/mast",
+      "y": 270
+    },
+    "kind=wire,facing=north": {
+      "model": "ballistic:block/remnants/wire",
+      "y": 0
+    },
+    "kind=wire,facing=east": {
+      "model": "ballistic:block/remnants/wire",
+      "y": 90
+    },
+    "kind=wire,facing=south": {
+      "model": "ballistic:block/remnants/wire",
+      "y": 180
+    },
+    "kind=wire,facing=west": {
+      "model": "ballistic:block/remnants/wire",
+      "y": 270
+    },
+    "kind=cable,facing=north": {
+      "model": "ballistic:block/remnants/cable",
+      "y": 0
+    },
+    "kind=cable,facing=east": {
+      "model": "ballistic:block/remnants/cable",
+      "y": 90
+    },
+    "kind=cable,facing=south": {
+      "model": "ballistic:block/remnants/cable",
+      "y": 180
+    },
+    "kind=cable,facing=west": {
+      "model": "ballistic:block/remnants/cable",
+      "y": 270
+    },
+    "kind=cable_end,facing=north": {
+      "model": "ballistic:block/remnants/cable_end",
+      "y": 0
+    },
+    "kind=cable_end,facing=east": {
+      "model": "ballistic:block/remnants/cable_end",
+      "y": 90
+    },
+    "kind=cable_end,facing=south": {
+      "model": "ballistic:block/remnants/cable_end",
+      "y": 180
+    },
+    "kind=cable_end,facing=west": {
+      "model": "ballistic:block/remnants/cable_end",
+      "y": 270
+    }
+  }
+}

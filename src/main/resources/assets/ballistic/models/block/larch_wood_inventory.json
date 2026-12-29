@@ -1,0 +1,6 @@
+{
+  "parent": "ballistic:block/larch_log",
+  "textures": {
+    "end": "ballistic:block/larch_bark_cap"
+  }
+}

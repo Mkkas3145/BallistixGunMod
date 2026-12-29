@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "ballistic:block/scallop_roof_slab"
+    },
+    "type=double": {
+      "model": "ballistic:block/scallop_roof"
+    },
+    "type=top": {
+      "model": "ballistic:block/scallop_roof_slab_top"
+    }
+  }
+}

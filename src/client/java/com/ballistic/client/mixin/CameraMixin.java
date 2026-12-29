@@ -38,7 +38,9 @@ public class CameraMixin {
 
 	@Unique
 	private static float[] ballistic$shake() {
-		if (!Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
+		var mc = Minecraft.getInstance();
+		if (mc.player==null || !mc.player.isAlive() || !mc.options.getCameraType().isFirstPerson()) {
+			CameraShake.action(null,-1,null,null,0);
 			CameraShake.set(null);
 			return null;
 		}
@@ -47,18 +49,18 @@ public class CameraMixin {
 		float[] swap = SwapAnim.cameraShake();
 		float[] medical = com.ballistic.client.render.MedicalAnim.cameraShake();
 		float[] bat = com.ballistic.client.render.BatAnim.cameraShake();
+		float[] action = CameraShake.action(mc.player, mc.player.getInventory().getSelectedSlot(), bat, medical, System.nanoTime());
 		float[] inspect = InspectAnim.cameraShake();
 		float[] aim = AimAnim.cameraShake();
 		float[] mode = com.ballistic.client.render.FireModeAnim.cameraShake();
-		if (reload == null && punch == null && swap == null && inspect == null && aim == null && mode == null && bat == null && medical == null) {
+		if (reload == null && punch == null && swap == null && inspect == null && aim == null && mode == null && action == null) {
 			CameraShake.set(null);
 			return null;
 		}
 		for (int i = 0; i < 3; i++) {
 			ballistic$combined[i] = (reload == null ? 0.0F : reload[i]) + (punch == null ? 0.0F : punch[i])
 					+ (swap == null ? 0.0F : swap[i]) + (inspect == null ? 0.0F : inspect[i]) + (aim == null ? 0.0F : aim[i])
-					+ (mode == null ? 0.0F : mode[i]) + (bat == null ? 0.0F : bat[i])
-					+ (medical == null ? 0.0F : medical[i]);
+					+ (mode == null ? 0.0F : mode[i]) + (action == null ? 0.0F : action[i]);
 		}
 		CameraShake.set(ballistic$combined);
 		return ballistic$combined;

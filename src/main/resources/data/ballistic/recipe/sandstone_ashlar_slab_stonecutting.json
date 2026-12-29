@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "ballistic:sandstone_ashlar",
+  "result": {
+    "id": "ballistic:sandstone_ashlar_slab",
+    "count": 2
+  }
+}

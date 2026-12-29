@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/door_top_left_open",
+  "textures": {
+    "top": "ballistic:block/beech_door_top",
+    "bottom": "ballistic:block/beech_door_bottom"
+  }
+}

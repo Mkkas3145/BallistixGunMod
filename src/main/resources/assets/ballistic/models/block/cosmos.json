@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "ballistic:block/cosmos",
+    "particle": "ballistic:block/cosmos"
+  }
+}

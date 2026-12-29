@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ballistic:block/depot_ladder","y":0},"facing=east":{"model":"ballistic:block/depot_ladder","y":90},"facing=south":{"model":"ballistic:block/depot_ladder","y":180},"facing=west":{"model":"ballistic:block/depot_ladder","y":270}}}

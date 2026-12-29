@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "wooden_doors",
+  "category": "redstone",
+  "key": {
+    "P": "ballistic:ash_planks"
+  },
+  "pattern": [
+    "PP",
+    "PP",
+    "PP"
+  ],
+  "result": {
+    "id": "ballistic:ash_door",
+    "count": 3
+  }
+}

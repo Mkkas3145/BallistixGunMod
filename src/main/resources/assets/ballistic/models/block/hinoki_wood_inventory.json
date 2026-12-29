@@ -1,0 +1,6 @@
+{
+  "parent": "ballistic:block/hinoki_log",
+  "textures": {
+    "end": "ballistic:block/hinoki_bark_cap"
+  }
+}

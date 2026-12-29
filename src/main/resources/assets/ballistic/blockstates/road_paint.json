@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=z,crosswalk=false": {
+      "model": "ballistic:block/road_paint"
+    },
+    "axis=x,crosswalk=false": {
+      "model": "ballistic:block/road_paint_x"
+    },
+    "axis=z,crosswalk=true": {
+      "model": "ballistic:block/road_paint_crossing"
+    },
+    "axis=x,crosswalk=true": {
+      "model": "ballistic:block/road_paint_crossing_x"
+    }
+  }
+}

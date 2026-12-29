@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "moisture=0": {
+      "model": "ballistic:block/farmland"
+    },
+    "moisture=1": {
+      "model": "ballistic:block/farmland_wet"
+    },
+    "moisture=2": {
+      "model": "ballistic:block/farmland_wet"
+    },
+    "moisture=3": {
+      "model": "ballistic:block/farmland_wet"
+    },
+    "moisture=4": {
+      "model": "ballistic:block/farmland_wet"
+    },
+    "moisture=5": {
+      "model": "ballistic:block/farmland_wet"
+    },
+    "moisture=6": {
+      "model": "ballistic:block/farmland_wet"
+    },
+    "moisture=7": {
+      "model": "ballistic:block/farmland_wet"
+    }
+  }
+}

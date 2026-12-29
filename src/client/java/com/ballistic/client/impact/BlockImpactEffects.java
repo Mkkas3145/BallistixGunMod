@@ -49,6 +49,8 @@ public final class BlockImpactEffects {
     /** 총알이 블록 면에 맞았다: 파편, 탄흔, 맞는 소리. */
     public static void bulletHit(ClientLevel level, net.minecraft.world.phys.BlockHitResult hit) {
         if (hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK || !level.hasChunkAt(hit.getBlockPos())) return;
+        // The glass itself was handled during flight. A stopped round here hit the frame.
+        if (com.ballistic.DamagedPane.window(level.getBlockState(hit.getBlockPos()))) return;
         var at = hit.getLocation();
         burst(level, at, hit.getDirection(), hit.getBlockPos());
         mark(level, at, hit.getDirection(), hit.getBlockPos());
@@ -98,10 +100,6 @@ public final class BlockImpactEffects {
         }
     }
 
-    static void addChip(ImpactChip chip) {
-        ACTIVE_CHIPS.add(chip);
-    }
-
     public static void tickChips() {
         BloodEffects.tick();
         ACTIVE_CHIPS.removeIf(chip -> {
@@ -133,7 +131,8 @@ public final class BlockImpactEffects {
         CRATERS.clear();
         STAINS.clear();
         var eye = camera.position();
-        BloodEffects.extract(STAINS, frustum, eye);
+        boolean firstPerson = !camera.isDetached() && camera.entity() == Minecraft.getInstance().player;
+        BloodEffects.extract(STAINS, FRAGMENTS, frustum, eye, firstPerson, partialTick);
         for (var chip : ACTIVE_CHIPS) {
             if (frustum == null || frustum.isVisible(chip.getBoundingBox().inflate(.15))) {
                 chip.extract(FRAGMENTS, eye, partialTick);

@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "ballistic:block/white_stucco_slab"
+    },
+    "type=double": {
+      "model": "ballistic:block/white_stucco"
+    },
+    "type=top": {
+      "model": "ballistic:block/white_stucco_slab_top"
+    }
+  }
+}

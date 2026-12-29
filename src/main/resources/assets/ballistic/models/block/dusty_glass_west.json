@@ -1,0 +1,72 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "ballistic:block/dusty_glass",
+    "glass": "ballistic:block/dusty_glass",
+    "rim": "ballistic:block/dusty_glass_rim"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        7
+      ],
+      "to": [
+        7,
+        16,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#glass",
+          "uv": [
+            7,
+            0,
+            0,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#glass",
+          "uv": [
+            0,
+            0,
+            7,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#rim",
+          "uv": [
+            7,
+            0,
+            9,
+            16
+          ],
+          "cullface": "west"
+        },
+        "up": {
+          "texture": "#rim",
+          "uv": [
+            0,
+            7,
+            7,
+            9
+          ],
+          "cullface": "up"
+        },
+        "down": {
+          "texture": "#rim",
+          "uv": [
+            0,
+            7,
+            7,
+            9
+          ],
+          "cullface": "down"
+        }
+      }
+    }
+  ]
+}
