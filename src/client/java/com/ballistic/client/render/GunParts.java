@@ -116,7 +116,7 @@ public final class GunParts {
 		return part == null ? null : refs.partOffset(part);
 	}
 
-	private static Set<ItemQuads> quadsOf(Identifier partId) {
+	static Set<ItemQuads> quadsOf(Identifier partId) {
 		Set<ItemQuads> quads = partId == null ? null : PART_QUADS.get(partId);
 		return quads == null ? Set.of() : quads;
 	}

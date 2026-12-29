@@ -21,6 +21,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(GameRenderer.class)
 public class GameRendererMixin {
+	@Inject(method = "renderLevel", at = @At("HEAD"))
+	private void ballistic$beginOpticalGlare(CallbackInfo ci) {
+		com.ballistic.client.render.OpticalGlare.begin();
+	}
+
 	/** 손을 그리지 않는 프레임에도 발사 입력을 잃지 않는다. */
 	@Inject(method = "renderLevel", at = @At("RETURN"))
 	private void ballistic$finishShots(CallbackInfo ci) {
@@ -40,6 +45,7 @@ public class GameRendererMixin {
 		}
 		// 불빛을 먼저: 안개는 자기 자리의 밝기로 따로 그려진다
 		MuzzleLight.render(camera, viewProjection);
+		com.ballistic.client.render.OpticalGlare.render(camera, viewProjection);
 		BloodMist.render(camera, viewProjection);
 		com.ballistic.client.render.FlameStream.render(camera, viewProjection);
 		com.ballistic.client.render.GrenadeEffects.render(camera,viewProjection);

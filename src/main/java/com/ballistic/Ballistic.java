@@ -53,6 +53,7 @@ public class Ballistic implements ModInitializer {
 				(payload, context) -> GunFire.hit(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(FirePayload.TYPE,
 				(payload, context) -> GunFire.fire(context.player(), payload));
+		com.ballistic.gun.PosePayload.initTracking();
 		ServerPlayNetworking.registerGlobalReceiver(com.ballistic.gun.AimPayload.TYPE,
 				(payload, context) -> com.ballistic.gun.PosePayload.broadcast(context.player(), com.ballistic.gun.PosePayload.AIM,
 						payload.aiming() ? 1 : 0));

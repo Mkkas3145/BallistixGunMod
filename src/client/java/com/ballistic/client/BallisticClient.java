@@ -52,6 +52,7 @@ public class BallisticClient implements ClientModInitializer {
 		FireModeState.init();
 		BloodMist.init();
 		MuzzleLight.init();
+		com.ballistic.client.render.OpticalGlare.init();
 		com.ballistic.client.render.GrenadeEffects.init();
 		com.ballistic.client.render.FlameStream.init();
 		ClientTickEvents.END_CLIENT_TICK.register(com.ballistic.client.render.FlameStream::tick);
@@ -92,11 +93,10 @@ public class BallisticClient implements ClientModInitializer {
 						}
 						com.ballistic.client.render.ThirdPersonPose.onShot(payload.shooterId());
 						// 내 사격의 불빛은 쏘는 순간 이미 켰다
-						// 소음기를 단 총은 불빛이 없다 (쏜 사람이 든 총에 적혀 있다)
-						boolean suppressed = client.level.getEntity(payload.shooterId()) instanceof net.minecraft.world.entity.LivingEntity shooter
-								&& com.ballistic.item.GunItem.suppressed(shooter.getMainHandItem());
-						if (!suppressed && (client.player == null || client.player.getId() != payload.shooterId())) {
+						// 발사 시점의 소음기 상태를 쓴다. 그 사이 총을 바꿨을 수도 있다.
+						if (!payload.suppressed() && (client.player == null || client.player.getId() != payload.shooterId())) {
 							MuzzleLight.shot(client.level, payload.from());
+							com.ballistic.client.render.OpticalGlare.fire(client.level, payload.from(), payload.velocity());
 						}
 					});
 				});

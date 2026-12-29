@@ -103,6 +103,14 @@ public final class ThirdPersonPose {
 		}
 	}
 
+	static float scopeAlignment(int id) {
+		Info info = INFOS.get(id);
+		if (info == null || !info.aiming || info.item == null) return 0;
+		long now = System.nanoTime();
+		if (now-info.reloadStart < info.reloadNanos || now-info.switched < DRAW_SECONDS*1e9) return 0;
+		return smooth(Math.max(0,(info.aim-.55f)/.45f));
+	}
+
 	public static void apply(HumanoidModel<?> model, AvatarRenderState state) {
 		if (ThrowAnim.thirdPerson(model,state)) return;
 		if (MedicalAnim.thirdPerson(model, state)) return;
