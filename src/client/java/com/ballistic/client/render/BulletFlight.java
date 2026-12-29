@@ -176,6 +176,7 @@ public final class BulletFlight {
 			double speed = bullet.velocity.length();
 			int windows=bullet.windows;
 			Ballistics.Impact impact = Ballistics.step(level, shooter, bullet);
+			GrenadeEffects.bullet(flying.previous,bullet.position);
 			if (mine && windows!=bullet.windows && ClientPlayNetworking.canSend(WindowPayload.TYPE))
 				ClientPlayNetworking.send(new WindowPayload(false,flying.shotId,(int)Math.round(bullet.seconds/Ballistics.STEP)));
 			if (!mine && !bullet.spent || !mine && impact != null) {

@@ -1,12 +1,13 @@
 package com.ballistic.client;
 
 import com.ballistic.Ballistic;
+import com.ballistic.ModSounds;
 import com.ballistic.gun.GunFire;
 import net.minecraft.client.Minecraft;
 import com.ballistic.client.sound.FilteredSound;
+import com.ballistic.client.sound.GunshotFilter;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -104,23 +105,35 @@ public final class DistantGunshot {
 		if (minecraft.level == null || minecraft.player == null || !gun.getNamespace().equals(Ballistic.MOD_ID)) {
 			return;
 		}
-		Vec3 ears = minecraft.gameRenderer.mainCamera().position();
-		float distance = (float) ears.distanceTo(from);
+		Identifier sound = Ballistic.id("gun." + gun.getPath() + (suppressed ? ".fire_suppressed" : ".fire"));
 		float reach = (float) (suppressed ? GunFire.SUPPRESSED_GUNSHOT_DISTANCE : GunFire.GUNSHOT_DISTANCE);
-		if (distance >= reach) {
-			return;
-		}
+		carry(minecraft, sound, from, shot, reach, suppressed, false);
+	}
+
+	public static void blast(Minecraft minecraft, Vec3 from) {
+		if (minecraft.level == null || minecraft.player == null) return;
+		carry(minecraft, ModSounds.GRENADE_BLAST.location(), from, System.nanoTime(), ModSounds.BLAST_RANGE, false, true);
+	}
+
+	private static void carry(Minecraft minecraft, Identifier id, Vec3 from, long shot, float reach, boolean suppressed, boolean blast) {
+		float distance = (float) minecraft.gameRenderer.mainCamera().position().distanceTo(from);
+		if (distance > reach) return;
 		float volume = (float) Math.pow(1.0F + distance / (suppressed ? SUPPRESSED_REFERENCE : REFERENCE),
 				-(suppressed ? SUPPRESSED_FALLOFF : FALLOFF));
-		volume *= Math.clamp((reach - distance) / (reach * FADE_SHARE), 0.0F, 1.0F);
-		if (volume < 0.003F) {
-			return;
+		float pitch = 1;
+		if (blast) {
+			// Keep the low rumble audible right up to the server's listening radius.
+			GunshotFilter.prepareBlast(distance);
+		} else {
+			volume *= Math.clamp((reach - distance) / (reach * FADE_SHARE), 0.0F, 1.0F);
+			if (volume < 0.003F) return;
+			pitch = 0.97F + minecraft.player.getRandom().nextFloat() * 0.06F;
 		}
-		RandomSource random = minecraft.player.getRandom();
-		float pitch = 0.97F + random.nextFloat() * 0.06F;
-		FilteredSound sound = new FilteredSound(Ballistic.id("gun." + gun.getPath() + (suppressed ? ".fire_suppressed" : ".fire")),
-				SoundSource.PLAYERS, Math.min(volume, 1.0F), pitch, from.x, from.y, from.z, distance);
+		var world = minecraft.level;
+		var sound = new FilteredSound(id, SoundSource.PLAYERS, Math.min(volume, 1.0F), pitch, from.x, from.y, from.z, distance);
 		long due = shot + (long) (distance / SPEED_OF_SOUND * 1.0E9);
-		at(due, () -> minecraft.getSoundManager().play(sound));
+		at(due, () -> {
+			if (minecraft.level == world) minecraft.getSoundManager().play(sound);
+		});
 	}
 }

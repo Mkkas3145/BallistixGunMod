@@ -168,7 +168,7 @@ public final class GunFire {
 		// 총성이 들리는 거리까지 보낸다: 보통 총성은 탄이 보이는 거리보다 훨씬 멀리 간다
 		boolean suppressed = com.ballistic.item.GunItem.suppressed(gun);
 		double reach = Math.max(TRACER_VIEW_DISTANCE, suppressed ? SUPPRESSED_GUNSHOT_DISTANCE : GUNSHOT_DISTANCE);
-		TracerPayload tracer = new TracerPayload(player.getId(), from, velocity, stats.drag(),
+		TracerPayload tracer = new TracerPayload(player.getId(), eye, from, velocity, stats.drag(),
 				net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(gun.getItem()), suppressed, extra);
 		for (ServerPlayer viewer : level.players()) {
 			if (viewer != player && viewer.distanceToSqr(from) < reach * reach) {

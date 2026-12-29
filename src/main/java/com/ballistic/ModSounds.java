@@ -186,6 +186,20 @@ public final class ModSounds {
 	public static final SoundEvent BANDAGE_START = register("bandage.start", 8.0F);
 	public static final SoundEvent BANDAGE_WRAP = register("bandage.wrap", 8.0F);
 
+	public static final SoundEvent GRENADE_PREPARE_LOCAL = register("grenade.prepare_local", 12.0F);
+	public static final SoundEvent GRENADE_PREPARE = register("grenade.prepare", 12.0F);
+	public static final SoundEvent GRENADE_PIN_LOCAL = register("grenade.pin_local", 12.0F);
+	public static final SoundEvent GRENADE_PIN = register("grenade.pin", 12.0F);
+	public static final SoundEvent GRENADE_THROW_LOCAL = register("grenade.throw_local", 16.0F);
+	public static final SoundEvent GRENADE_THROW = register("grenade.throw", 16.0F);
+	public static final SoundEvent GRENADE_BOUNCE = register("grenade.bounce", 22.0F);
+	public static final SoundEvent GRENADE_ROLL = register("grenade.roll", 14.0F);
+	public static final SoundEvent GRENADE_MOLOTOV = register("grenade.molotov", 48.0F);
+	public static final float BLAST_RANGE = 500.0F;
+	public static final SoundEvent GRENADE_BLAST = register("grenade.blast", BLAST_RANGE);
+	public static final SoundEvent GRENADE_FLASH = register("grenade.flash", 48.0F);
+	public static final SoundEvent GRENADE_HISS = register("grenade.hiss", 24.0F);
+	public static final SoundEvent GRENADE_RING = register("grenade.ring", 6.0F);
 	private ModSounds() {
 	}
 

@@ -15,6 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
 public record PosePayload(int entityId, int kind, int value) implements CustomPacketPayload {
 	public static final int AIM = 0;
 	public static final int RELOAD = 1;
+	public static final int THROW = 2;
 	/** 이 거리(블록) 안의 플레이어에게만 알린다. */
 	private static final double VIEW_DISTANCE = 128.0;
 

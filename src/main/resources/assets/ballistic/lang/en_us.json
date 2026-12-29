@@ -1,4 +1,9 @@
 {
+	"item.ballistic.molotov": "Molotov Cocktail",
+	"item.ballistic.frag_grenade": "Fragmentation Grenade",
+	"item.ballistic.flashbang": "Flashbang",
+	"item.ballistic.smoke_grenade": "Smoke Grenade",
+	"ballistic.throw_live": "Fuse lit! Release to throw",
 	"item.ballistic.home_bed": "Home Bed (Decorative)",
 	"block.ballistic.ruin_detail": "Remnants",
 	"block.ballistic.furniture": "Building Fixture",

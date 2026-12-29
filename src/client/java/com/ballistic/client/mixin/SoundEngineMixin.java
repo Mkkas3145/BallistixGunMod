@@ -1,6 +1,11 @@
 package com.ballistic.client.mixin;
 
 import java.util.concurrent.CompletableFuture;
+import com.ballistic.client.render.FlashExposure;
+import net.minecraft.sounds.SoundSource;
+import org.spongepowered.asm.mixin.Unique;
+import com.ballistic.client.sound.FlashChannel;
+import com.mojang.blaze3d.audio.Channel;
 
 import com.ballistic.client.sound.FilteredSound;
 import com.ballistic.client.sound.GunshotFilter;
@@ -29,6 +34,29 @@ public abstract class SoundEngineMixin {
 	@Shadow
 	@Final
 	private SoundEngineExecutor executor;
+
+	@Shadow public abstract void refreshCategoryVolume(SoundSource source);
+	@Unique private float ballistic$lastGain=1, ballistic$lastFlashGain=1;
+
+	// Refresh long-running channels as well as newly started and tickable sources.
+	@Inject(method="tick",at=@At("TAIL"))
+	private void ballistic$recover(boolean paused,CallbackInfo ci) {
+		float gain=FlashExposure.gain();
+		float flashGain=FlashExposure.flashGain();
+		if (ballistic$lastGain!=gain || ballistic$lastFlashGain!=flashGain) {
+			ballistic$lastGain=gain;
+			ballistic$lastFlashGain=flashGain;
+			refreshCategoryVolume(SoundSource.MASTER);
+		}
+	}
+
+	// Bind before the first volume update. Attenuating here keeps muted loops alive for recovery.
+	@WrapOperation(method="lambda$play$0",at=@At(value="INVOKE",target="Lcom/mojang/blaze3d/audio/Channel;setVolume(F)V"))
+	private static void ballistic$bind(Channel channel,float volume,Operation<Void> original,
+			@Local(argsOnly=true) SoundInstance sound) {
+		((FlashChannel)channel).ballistic$bind(sound);
+		original.call(channel,volume);
+	}
 
 	@WrapOperation(method = "play", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/sounds/SoundBufferLibrary;getCompleteBuffer(Lnet/minecraft/resources/Identifier;)Ljava/util/concurrent/CompletableFuture;"))

@@ -125,6 +125,10 @@ public final class ModItems {
 	public static final Item PAINKILLER = register("painkiller", PainkillerItem::new, new Item.Properties().stacksTo(16));
 	public static final Item TRANSFUSION_KIT = register("transfusion_kit", TransfusionItem::new, new Item.Properties().stacksTo(8));
 	public static final Item TOURNIQUET = register("tourniquet", BandageItem::tourniquet, new Item.Properties().stacksTo(16));
+	public static final Item FRAG_GRENADE = register("frag_grenade", p -> new GrenadeItem(p,GrenadeItem.Kind.FRAG),new Item.Properties());
+	public static final Item FLASHBANG = register("flashbang", p -> new GrenadeItem(p,GrenadeItem.Kind.FLASH),new Item.Properties());
+	public static final Item SMOKE_GRENADE = register("smoke_grenade", p -> new GrenadeItem(p,GrenadeItem.Kind.SMOKE),new Item.Properties());
+	public static final Item MOLOTOV = register("molotov", p -> new GrenadeItem(p,GrenadeItem.Kind.MOLOTOV),new Item.Properties());
 	public static final Item BANDAGE = register("bandage", BandageItem::new, new Item.Properties().stacksTo(16));
 	/** 음료. 종류는 DrinkItem.Kind 에 한 줄씩 있고, 여기서는 그 목록을 그대로 등록한다. */
 	public static final java.util.Map<DrinkItem.Kind, Item> DRINKS = new java.util.EnumMap<>(DrinkItem.Kind.class);
@@ -597,6 +601,10 @@ public final class ModItems {
 					output.accept(FIRE_AXE);
 					output.accept(FIELD_SHOVEL);
 					output.accept(STEEL_PIPE);
+					output.accept(FRAG_GRENADE);
+					output.accept(FLASHBANG);
+					output.accept(SMOKE_GRENADE);
+					output.accept(MOLOTOV);
 					output.accept(BANDAGE);
 					output.accept(TOURNIQUET);
 					output.accept(TRANSFUSION_KIT);

@@ -1,4 +1,9 @@
 {
+	"item.ballistic.molotov": "화염병",
+	"item.ballistic.frag_grenade": "세열수류탄",
+	"item.ballistic.flashbang": "섬광탄",
+	"item.ballistic.smoke_grenade": "연막탄",
+	"ballistic.throw_live": "신관 작동! 좌클릭을 놓아 투척",
 	"item.ballistic.home_bed": "가정용 침대 (장식용)",
 	"block.ballistic.ruin_detail": "폐허의 흔적",
 	"block.ballistic.furniture": "실내 가구",

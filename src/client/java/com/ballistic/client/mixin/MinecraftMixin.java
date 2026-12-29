@@ -1,6 +1,7 @@
 package com.ballistic.client.mixin;
 
 import com.ballistic.client.render.GunRefs;
+import com.ballistic.client.render.ThrowAnim;
 import com.ballistic.client.BatSwing;
 import com.ballistic.client.render.MedicalAnim;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -31,7 +32,10 @@ public class MinecraftMixin {
 	/** 총을 들고 있으면 좌클릭은 사격에만 쓴다: 근접 공격과 팔 휘두르기를 막는다. */
 	@Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)
 	private void ballistic$gunBlocksAttack(CallbackInfoReturnable<Boolean> cir) {
-		if (this.ballistic$holdingGun()) {
+		if (ThrowAnim.holding(player)) {
+			ThrowAnim.click();
+			cir.setReturnValue(false);
+		} else if (this.ballistic$holdingGun()) {
 			cir.setReturnValue(false);
 		} else if (BatSwing.holding(this.player)) {
 			BatSwing.begin(this.player);
@@ -42,7 +46,7 @@ public class MinecraftMixin {
 	/** 총을 들고 있으면 좌클릭을 누르고 있어도 블록을 캐지 않는다 (누르지 않은 것으로 처리). */
 	@ModifyVariable(method = "continueAttack", at = @At("HEAD"), argsOnly = true)
 	private boolean ballistic$gunBlocksMining(boolean down) {
-		return down && !this.ballistic$holdingGun() && !BatSwing.holding(this.player);
+		return down && !ThrowAnim.holding(player) && !this.ballistic$holdingGun() && !BatSwing.holding(this.player);
 	}
 
 	@Unique
@@ -71,6 +75,10 @@ public class MinecraftMixin {
 	/** 총을 주 손에 들고 있으면 우클릭은 정조준 전환에만 쓰고, 블록·아이템 사용은 하지 않는다. */
 	@Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
 	private void ballistic$gunBlocksUse(CallbackInfo ci) {
+		if (player!=null && ThrowAnim.active(player.getId())) {
+			ci.cancel();
+			return;
+		}
 		if (ballistic$usingMedical()) {
 			// 한 틱에 두 클릭이 들어오면 두 번째도 취소로 처리한다.
 			Minecraft mc = Minecraft.getInstance();

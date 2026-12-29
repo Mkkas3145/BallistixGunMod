@@ -21,6 +21,10 @@ public class ItemModelResolverMixin {
 	@Inject(method = "appendItemLayers", at = @At("TAIL"))
 	private void ballistic$appendParts(ItemStackRenderState output, ItemStack item, ItemDisplayContext displayContext, Level level,
 			ItemOwner owner, int seed, CallbackInfo ci) {
+		if (item.getItem() instanceof com.ballistic.item.GrenadeItem grenade) {
+			com.ballistic.client.render.GrenadeMesh.apply(output,grenade);
+			return;
+		}
 		if (item.is(com.ballistic.item.ModItems.BANDAGE)) {
 			RoundItemMesh.BANDAGE.apply(output);
 			return;

@@ -3,6 +3,7 @@ package com.ballistic.client.mixin;
 import com.ballistic.client.AimState;
 import com.ballistic.client.SprintState;
 import com.ballistic.client.render.MedicalAnim;
+import com.ballistic.client.render.ThrowAnim;
 import com.ballistic.client.render.GunAnim;
 import com.ballistic.client.render.GunHandRenderer;
 import com.ballistic.client.render.GunRefs;
@@ -29,6 +30,12 @@ public class FirstPersonHandsAndItemsRendererMixin {
 			float inverseArmHeight, PoseStack poseStack, SubmitNodeCollector collector, int light, CallbackInfo ci) {
 		var avatar = playerState.avatarRenderState;
 		if (!state.isScoping && avatar != null) {
+			if (ThrowAnim.active(avatar.id)) {
+				if (hand==InteractionHand.MAIN_HAND) ThrowAnim.submit(poseStack,collector,light,avatar,
+						state.mainHandRenderState,partialTicks,inverseArmHeight);
+				ci.cancel();
+				return;
+			}
 			InteractionHand wrapping = MedicalAnim.activeHand(partialTicks);
 			if (wrapping != null) {
 				if (hand == wrapping) {

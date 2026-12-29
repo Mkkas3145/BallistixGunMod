@@ -2,6 +2,7 @@ package com.ballistic;
 
 import com.ballistic.gun.FirePayload;
 import com.ballistic.gun.TracerPayload;
+import com.ballistic.gun.BlastPayload;
 import com.ballistic.gun.GunFire;
 import com.ballistic.gun.WindowImpact;
 import com.ballistic.gun.WindowPayload;
@@ -29,6 +30,7 @@ public class Ballistic implements ModInitializer {
 		com.ballistic.world.Highlands.init();
 		com.ballistic.item.TransfusionItem.init();
 		ModSounds.init();
+		com.ballistic.gun.ThrowAction.init();
 		PayloadTypeRegistry.serverboundPlay().register(WindowPayload.TYPE,WindowPayload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(WindowPayload.TYPE,(payload,context)->{
 			if (payload.melee()) WindowImpact.swing(context.player());
@@ -44,6 +46,7 @@ public class Ballistic implements ModInitializer {
 		com.ballistic.gun.GunPartsMenu.init();
 		PayloadTypeRegistry.clientboundPlay().register(com.ballistic.gun.PosePayload.TYPE, com.ballistic.gun.PosePayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(TracerPayload.TYPE, TracerPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(BlastPayload.TYPE, BlastPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(com.ballistic.gun.BloodPayload.TYPE, com.ballistic.gun.BloodPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(com.ballistic.gun.HitPayload.TYPE, com.ballistic.gun.HitPayload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(com.ballistic.gun.HitPayload.TYPE,

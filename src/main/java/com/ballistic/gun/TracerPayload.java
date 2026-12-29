@@ -14,11 +14,12 @@ import net.minecraft.world.phys.Vec3;
  * 쏜 자리까지의 거리에 맞는 총성을 낸다 (DistantGunshot).
  * extra 면 산탄총에서 한 번에 나간 알 가운데 첫 알이 아닌 것이다: 탄만 날리고 총성과 불빛은 다시 내지 않는다.
  */
-public record TracerPayload(int shooterId, Vec3 from, Vec3 velocity, float drag, Identifier gun, boolean suppressed, boolean extra)
+public record TracerPayload(int shooterId, Vec3 eye, Vec3 from, Vec3 velocity, float drag, Identifier gun, boolean suppressed, boolean extra)
 		implements CustomPacketPayload {
 	public static final Type<TracerPayload> TYPE = new Type<>(Ballistic.id("tracer"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, TracerPayload> CODEC = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT, TracerPayload::shooterId,
+			Vec3.STREAM_CODEC, TracerPayload::eye,
 			Vec3.STREAM_CODEC, TracerPayload::from,
 			Vec3.STREAM_CODEC, TracerPayload::velocity,
 			ByteBufCodecs.FLOAT, TracerPayload::drag,

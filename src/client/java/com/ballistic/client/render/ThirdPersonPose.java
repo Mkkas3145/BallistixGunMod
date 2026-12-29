@@ -89,6 +89,10 @@ public final class ThirdPersonPose {
 
 	/** 서버가 알려 준 다른 플레이어의 상태. */
 	public static void onPose(PosePayload payload) {
+		if (payload.kind()==PosePayload.THROW) {
+			ThrowAnim.remote(payload);
+			return;
+		}
 		Info info = info(payload.entityId());
 		if (payload.kind() == PosePayload.AIM) {
 			info.aiming = payload.value() != 0;
@@ -100,6 +104,7 @@ public final class ThirdPersonPose {
 	}
 
 	public static void apply(HumanoidModel<?> model, AvatarRenderState state) {
+		if (ThrowAnim.thirdPerson(model,state)) return;
 		if (MedicalAnim.thirdPerson(model, state)) return;
 		if (BatAnim.usesMeleePose(state)) {
 			BatAnim.thirdPerson(model, state);

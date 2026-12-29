@@ -1,0 +1,1 @@
+{"model":{"type":"minecraft:composite","models":[{"type":"minecraft:model","model":"ballistic:item/smoke_grenade"},{"type":"minecraft:model","model":"ballistic:item/smoke_grenade_lever"},{"type":"minecraft:model","model":"ballistic:item/smoke_grenade_pin"}]}}

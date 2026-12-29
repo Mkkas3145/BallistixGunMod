@@ -69,6 +69,10 @@ public final class Highlands {
 	public static void init() {
 		SpawnZone.init();
 		ServerChunkEvents.CHUNK_LOAD.register(Highlands::clearStoredLight);
+		ServerChunkEvents.CHUNK_LOAD.register((level,chunk,generated) -> {
+			if (!generated && level.dimension().equals(WORLD))
+				RuinedTown.repairDepotPosters(chunk,level.getChunkSource().randomState().seed());
+		});
 		Registry.register(BuiltInRegistries.CHUNK_GENERATOR, WORLD.identifier(), HighlandGenerator.CODEC);
 		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) ->
 				dispatcher.register(Commands.literal("ballistic")

@@ -34,6 +34,7 @@ import net.minecraft.util.Util;
 public final class GunshotFilter {
 	/** 이보다 가까우면 거르지 않는다 (블록). */
 	private static final float NEAR = 4.0F;
+	private static final Identifier BLAST = Ballistic.id("sounds/grenade/blast.ogg");
 	/** 거리를 나누는 간격 (배수). */
 	private static final double STEP = 1.06;
 	/** 기억해 두는 거른 소리의 수. */
@@ -76,6 +77,18 @@ public final class GunshotFilter {
 			return original;
 		}
 		release(soundThread);
+		return filtered(path, distance).exceptionallyCompose(error -> {
+			Ballistic.LOGGER.warn("Could not filter {} for distance, playing it as it is", path, error);
+			return original;
+		});
+	}
+
+	// Use the propagation delay to decode and filter the long explosion sample.
+	public static void prepareBlast(float distance) {
+		if (distance >= NEAR) filtered(BLAST, distance);
+	}
+
+	private static CompletableFuture<SoundBuffer> filtered(Identifier path, float distance) {
 		int bucket = (int) Math.round(Math.log(distance) / Math.log(STEP));
 		Key key = new Key(path, bucket);
 		CompletableFuture<SoundBuffer> cached = FILTERED.get(key);
@@ -84,11 +97,7 @@ public final class GunshotFilter {
 		}
 		double heard = Math.pow(STEP, bucket);
 		CompletableFuture<SoundBuffer> made = SOURCES.computeIfAbsent(path, GunshotFilter::decode)
-				.thenApplyAsync(source -> carried(source, heard), Util.nonCriticalIoPool())
-				.exceptionallyCompose(error -> {
-					Ballistic.LOGGER.warn("Could not filter {} for distance, playing it as it is", path, error);
-					return original;
-				});
+				.thenApplyAsync(source -> carried(source, heard, path.equals(BLAST)), Util.nonCriticalIoPool());
 		FILTERED.put(key, made);
 		// 많아지면 오래 안 쓴 것부터 버린다. 엔진 쪽 버퍼는 그 소리가 끝났을 만큼 기다렸다가 지운다
 		Iterator<CompletableFuture<SoundBuffer>> oldest = FILTERED.values().iterator();
@@ -146,7 +155,7 @@ public final class GunshotFilter {
 	}
 
 	/** source 가 distance 만큼 지나온 뒤의 소리. */
-	private static SoundBuffer carried(Source source, double distance) {
+	private static SoundBuffer carried(Source source, double distance, boolean blast) {
 		float[] samples = source.samples();
 		int size = Integer.highestOneBit(Math.max(samples.length - 1, 1)) << 1;
 		double[] real = new double[size];
@@ -171,8 +180,9 @@ public final class GunshotFilter {
 		for (int i = 0; i < samples.length; i++) {
 			peak = Math.max(peak, Math.abs(real[i]));
 		}
-		burstOnly(real, samples.length, peak, source.format().getSampleRate(), distance);
-		double scale = peak > 1.0E-9 ? source.peak() * PEAK / peak : 1.0;
+		// Keep the explosion tail. Only gunshots use the short transient envelope.
+		if (!blast) burstOnly(real, samples.length, peak, source.format().getSampleRate(), distance);
+		double scale = peak > 1.0E-9 ? source.peak() * (blast ? 1 : PEAK) / peak : 1.0;
 		ByteBuffer out = ByteBuffer.allocateDirect(samples.length * 2).order(ByteOrder.nativeOrder());
 		boolean swap = source.format().isBigEndian() != (ByteOrder.nativeOrder() == ByteOrder.BIG_ENDIAN);
 		for (int i = 0; i < samples.length; i++) {

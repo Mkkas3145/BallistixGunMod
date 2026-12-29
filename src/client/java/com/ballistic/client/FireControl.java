@@ -386,6 +386,7 @@ public final class FireControl {
 					point = shot.eye.add(forward.scale(0.75)).add(right.scale(side)).add(0, shot.aiming ? -0.07 : -0.20, 0);
 				}
 				from = Ballistics.clearMuzzle(mc.level, player, shot.eye, point);
+				com.ballistic.client.render.GrenadeEffects.muzzle(shot.eye, from);
 				if (!shot.suppressed) MuzzleLight.shot(mc.level, from);
 			}
 			// 기존 조준선의 영점 거리에서 만나게 한다. 근거리에서는 총구와 조준선 사이의 차이가 남는다.

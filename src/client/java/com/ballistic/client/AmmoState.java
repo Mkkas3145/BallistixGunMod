@@ -53,7 +53,8 @@ public final class AmmoState {
 		while (RELOAD_KEY.consumeClick()) {
 			pressed = true;
 		}
-		if (pressed && minecraft.player != null) {
+		com.ballistic.client.render.ThrowAnim.tick(minecraft,pressed);
+		if (pressed && minecraft.player != null && !com.ballistic.client.render.ThrowAnim.holding(minecraft.player)) {
 			tryReload(minecraft.player);
 		}
 	}

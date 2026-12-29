@@ -45,20 +45,22 @@ public class CameraMixin {
 			return null;
 		}
 		float[] reload = ReloadAnim.cameraShake();
+		float[] blast = com.ballistic.client.render.GrenadeEffects.shake();
 		float[] punch = FireControl.viewPunch();
 		float[] swap = SwapAnim.cameraShake();
 		float[] medical = com.ballistic.client.render.MedicalAnim.cameraShake();
 		float[] bat = com.ballistic.client.render.BatAnim.cameraShake();
+		if (bat==null) bat=com.ballistic.client.render.ThrowAnim.shake(mc.player.getId(),mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
 		float[] action = CameraShake.action(mc.player, mc.player.getInventory().getSelectedSlot(), bat, medical, System.nanoTime());
 		float[] inspect = InspectAnim.cameraShake();
 		float[] aim = AimAnim.cameraShake();
 		float[] mode = com.ballistic.client.render.FireModeAnim.cameraShake();
-		if (reload == null && punch == null && swap == null && inspect == null && aim == null && mode == null && action == null) {
+		if (blast == null && reload == null && punch == null && swap == null && inspect == null && aim == null && mode == null && action == null) {
 			CameraShake.set(null);
 			return null;
 		}
 		for (int i = 0; i < 3; i++) {
-			ballistic$combined[i] = (reload == null ? 0.0F : reload[i]) + (punch == null ? 0.0F : punch[i])
+			ballistic$combined[i] = (blast == null ? 0 : blast[i]) + (reload == null ? 0.0F : reload[i]) + (punch == null ? 0.0F : punch[i])
 					+ (swap == null ? 0.0F : swap[i]) + (inspect == null ? 0.0F : inspect[i]) + (aim == null ? 0.0F : aim[i])
 					+ (mode == null ? 0.0F : mode[i]) + (action == null ? 0.0F : action[i]);
 		}

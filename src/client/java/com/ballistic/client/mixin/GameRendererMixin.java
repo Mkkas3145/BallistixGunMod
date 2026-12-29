@@ -25,6 +25,7 @@ public class GameRendererMixin {
 	@Inject(method = "renderLevel", at = @At("RETURN"))
 	private void ballistic$finishShots(CallbackInfo ci) {
 		com.ballistic.client.FireControl.finishShots(null, null);
+		com.ballistic.client.render.FlashExposure.refocus();
 		com.ballistic.client.render.GunHandRenderer.shotView(null);
 	}
 
@@ -41,6 +42,7 @@ public class GameRendererMixin {
 		MuzzleLight.render(camera, viewProjection);
 		BloodMist.render(camera, viewProjection);
 		com.ballistic.client.render.FlameStream.render(camera, viewProjection);
+		com.ballistic.client.render.GrenadeEffects.render(camera,viewProjection);
 	}
 
 	/** 총을 다 그린 직후: 스코프 렌즈 안에 확대된 장면을 덧그린다. */

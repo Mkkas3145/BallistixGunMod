@@ -21,6 +21,8 @@
 		"ParticleEngineMixin",
 		"PlayerModelMixin",
 		"SoundEngineMixin",
+		"FlashChannelMixin",
+		"SmokeNameMixin",
 		"SpriteContentsAccessor"
 	],
 	"injectors": {

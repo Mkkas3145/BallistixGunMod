@@ -2,6 +2,7 @@ package com.ballistic.world;
 
 import com.ballistic.BuildingSet;
 import com.ballistic.Fixture;
+import com.ballistic.RuinDetailBlock;
 import com.ballistic.RuinDetailBlock.Kind;
 import static com.ballistic.RuinDetailBlock.detail;
 import com.ballistic.RoofPanelBlock;
@@ -18,6 +19,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.IronBarsBlock;
@@ -39,6 +41,7 @@ final class RuinedTown {
 	private static final Map<String, BuildingSet> MATERIALS = ModBlocks.BUILDINGS.stream()
 			.collect(Collectors.toUnmodifiableMap(BuildingSet::id, Function.identity()));
 	private static final Direction[] FACING = {Direction.SOUTH, Direction.WEST, Direction.NORTH, Direction.EAST};
+	private static final int DEPOT_POSTER_U = 5;
 	private static final Block PAVERS = material("flagstone");
 	private static final Block BRICK = material("red_bricks");
 	private static final Block PALE = material("white_stucco");
@@ -87,6 +90,24 @@ final class RuinedTown {
 		var builder=new RuinedTown(level.getChunkAt(at),town);
 		var lot=builder.new Lot(town.x()+i+p/2,town.z()+j+p/2,i,j);
 		return lot.clearPassages(level);
+	}
+
+	// Old depots used the narrow doorway layout. Only touch the generated poster
+	// at its exact old position, without requesting neighbouring chunks on load.
+	static void repairDepotPosters(ChunkAccess chunk,long seed) {
+		for (var section:chunk.getSections()) {
+			if (section.hasOnlyAir() || !section.maybeHas(s -> s.is(RUIN_DETAIL) && s.getValue(RuinDetailBlock.KIND)==Kind.POSTER)) continue;
+			int x=chunk.getPos().getMinBlockX(), z=chunk.getPos().getMinBlockZ();
+			Town town=SettlementPlan.at(seed,x,z).near(x+8,z+8,13);
+			if (town==null) return;
+			var builder=new RuinedTown(chunk,town);
+			int p=town.pitch(), dx=x-town.x(), dz=z-town.z();
+			for (int i=Math.floorDiv(dx,p)*p;i<=dx+15;i+=p) for (int j=Math.floorDiv(dz,p)*p;j<=dz+15;j+=p) {
+				if (town.contains(i,j) && town.use(i,j)==Use.DEPOT)
+					builder.new Lot(town.x()+i+p/2,town.z()+j+p/2,i,j).repairPoster();
+			}
+			return;
+		}
 	}
 
 	static boolean inOldAttic(ChunkAccess chunk, BlockPos at) {
@@ -436,6 +457,25 @@ final class RuinedTown {
 				put(u,h,v,detail(kind,FACING[(side+turn)&3]));
 		}
 
+		boolean hasPoster() { return random(key,74,16)<.59; }
+
+		void repairPoster() {
+			if (!hasPoster()) return;
+			int v=front(2)-1;
+			var old=new BlockPos(worldX(2,v),town.y()+2,worldZ(2,v));
+			Direction facing=FACING[(side+2)&3];
+			var poster=detail(Kind.POSTER,facing);
+			if (!chunk.getPos().contains(old) || chunk.getBlockState(old)!=poster) return;
+			var behind=old.relative(facing.getOpposite());
+			if (chunk.getPos().contains(behind) && chunk.getBlockState(behind).isSolidRender()) return;
+			var moved=new BlockPos(worldX(DEPOT_POSTER_U,v),old.getY(),worldZ(DEPOT_POSTER_U,v));
+			var wall=moved.relative(facing.getOpposite());
+			if (chunk.getPos().contains(moved) && chunk.getPos().contains(wall)
+					&& chunk.getBlockState(moved).isAir() && chunk.getBlockState(wall).is(MASONRY))
+				chunk.setBlockState(moved,poster,Block.UPDATE_CLIENTS);
+			chunk.setBlockState(old,Blocks.AIR.defaultBlockState(),Block.UPDATE_CLIENTS);
+		}
+
 		void remnants() {
 			int sign=random(key,78,61)<.5?1:-1;
 			if (serviceDoors() && (collapsed || wear>.63)) {
@@ -458,7 +498,12 @@ final class RuinedTown {
 				if (use==Use.HOUSE && wear>.52) scatter(-5,1,4,Kind.CHAIR_DOWN,3);
 			}
 			if (random(key,73,15)<.57) scatter(-5,1,-limit+2,Kind.SIGN,2);
-			if (random(key,74,16)<.59) scatter(2,2,front(2)-1,Kind.POSTER,2);
+			// The depot opening spans -3..3 and the canopy posts stand at ±4.
+			// Use the first clear masonry face even when it lies across a chunk seam.
+			if (hasPoster()) {
+				int u=use==Use.DEPOT ? DEPOT_POSTER_U : 2;
+				scatter(u,2,front(u)-1,Kind.POSTER,2);
+			}
 			if (use==Use.DEPOT || use==Use.SCHOOL) {
 				for (int u=-w;u<=-6;u++) if (random(key,u,77)>.19)
 					scatter(u,1,-limit,Kind.FENCE,2);
