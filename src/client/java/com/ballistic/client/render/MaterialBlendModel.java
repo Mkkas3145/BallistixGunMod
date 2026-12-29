@@ -94,7 +94,8 @@ public final class MaterialBlendModel extends WrapperBlockStateModel {
 			map.put(block, new Finish(Kind.SURFACE, sprite, sprite, sprite, true));
 		}
 		// The enamel is a separate face. Road edges use the same finish as bare asphalt.
-		map.put(ModBlocks.ROAD_PAINT, map.get(ModBlocks.ASPHALT));
+		for (var painted : List.of(ModBlocks.ROAD_PAINT, ModBlocks.STRIPE_X, ModBlocks.STRIPE_Z))
+			map.put(painted, map.get(ModBlocks.ASPHALT));
 		map.put(ModBlocks.YELLOW_ROAD_PAINT, map.get(ModBlocks.SAFETY_YELLOW));
 		for (Block inset : List.of(ModBlocks.DEPOT_LIGHT,ModBlocks.RANGE_TARGET,ModBlocks.VENT_GRILLE)) {
 			var frame=texture(baker,BuiltInRegistries.BLOCK.getKey(inset).getPath());
@@ -127,6 +128,8 @@ public final class MaterialBlendModel extends WrapperBlockStateModel {
 			for (Block block : List.of(wood.stairs(), wood.slab(), wood.fence(), wood.gate(), wood.door(), wood.trapdoor()))
 				map.put(block, cut);
 		}
+		var pavers=texture(baker,"building/sidewalk");
+		map.put(ModBlocks.SIDEWALK,new Finish(Kind.BUILDING,pavers,pavers,pavers,true));
 		for (var set : ModBlocks.BUILDINGS) {
 			var sheet = texture(baker, "building/" + set.id());
 			var kind = set.profile().roof() ? Kind.ROOF : Kind.BUILDING;
@@ -262,8 +265,10 @@ public final class MaterialBlendModel extends WrapperBlockStateModel {
 		out.pushTransform(q -> {
 			Direction face = q.lightFace();
 			if (q.cullFace() != null && q.cullFace() != face) return true;
-			if (state.is(ModBlocks.ROAD_PAINT) && face==Direction.UP) {
-				int across=state.getValue(RoadPaintBlock.AXIS)==Direction.Axis.X?2:0;
+			if (face==Direction.UP && (state.is(ModBlocks.ROAD_PAINT) || state.is(ModBlocks.STRIPE_X) || state.is(ModBlocks.STRIPE_Z))) {
+				boolean alongX=state.is(ModBlocks.STRIPE_X) || state.is(ModBlocks.ROAD_PAINT)
+						&& state.getValue(RoadPaintBlock.AXIS)==Direction.Axis.X;
+				int across=alongX?2:0;
 				boolean edge=false;
 				for (int i=0;i<4;i++) {
 					float v=q.posByIndex(i,across);

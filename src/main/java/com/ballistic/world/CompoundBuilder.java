@@ -9,7 +9,6 @@ import com.ballistic.RoofPanelBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -68,7 +67,8 @@ abstract class CompoundBuilder {
 				DepotSignBlock.panel(board,i+2,face));
 	}
 
-	Block ladder() { return Blocks.LADDER; }
+	static final BlockState TOWER_LADDER=DEPOT_LADDER.defaultBlockState()
+			.setValue(BlockStateProperties.HORIZONTAL_FACING,EAST);
 
 	// Chunk generation skips neighbour updates. Both walls must agree on the corner.
 	static BlockState perimeterRail(int x,int z,int width,int depth) {
@@ -114,7 +114,7 @@ abstract class CompoundBuilder {
 		put(x-1,height+10,z,DepotFittingBlock.fitting(MAST_LIGHT));
 		box(x-2,1,z-2,x-2,height,z+2,BOARD);
 		for (int y=1;y<=height;y++)
-			put(x-1,y,z,ladder().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING,EAST));
+			put(x-1,y,z,TOWER_LADDER);
 		prop(CHAIR,x+1,height+1,z,1);
 	}
 

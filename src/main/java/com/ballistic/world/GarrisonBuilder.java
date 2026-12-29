@@ -2,11 +2,13 @@ package com.ballistic.world;
 
 import com.ballistic.RoadPaintBlock;
 import com.ballistic.RoadVehicle;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.LevelChunk;
 
 import static com.ballistic.ModBlocks.*;
 import static com.ballistic.Fixture.*;
@@ -91,6 +93,33 @@ final class GarrisonBuilder extends CompoundBuilder {
 			}
 	}
 
+	private record Tower(int x,int z,int height) {}
+	private static final Tower[] EAST_TOWERS={
+			new Tower(90,0,10), new Tower(90,-74,11), new Tower(90,74,11),
+			new Tower(17,-74,9), new Tower(17,74,9)
+	};
+
+	// Only replace intact original runs under a tower mast. Never rebuild missing rungs.
+	static void upgradeLadders(LevelChunk chunk,long seed) {
+		var pos=chunk.getPos();
+		for (var section:chunk.getSections()) {
+			if (section.hasOnlyAir() || !section.maybeHas(state -> state.is(Blocks.LADDER))) continue;
+			var site=SettlementPlan.at(seed,pos.getMinBlockX(),pos.getMinBlockZ()).base();
+			if (site==null || site.margin(pos.getMinBlockX()+8,pos.getMinBlockZ()+8)>8) return;
+			var old=Blocks.LADDER.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING,EAST);
+			for (int side:SIGNS) for (var tower:EAST_TOWERS) {
+				var floor=new BlockPos(site.x()+side*tower.x-1,site.y(),site.z()+tower.z);
+				if (!pos.contains(floor) || !chunk.getBlockState(floor.above(tower.height+4)).is(OLIVE_STEEL)) continue;
+				int rung=tower.height;
+				while (rung>0 && chunk.getBlockState(floor.above(rung))==old) rung--;
+				if (rung>0) continue;
+				for (int i=1;i<=tower.height;i++)
+					chunk.setBlockState(floor.above(i),TOWER_LADDER,Block.UPDATE_CLIENTS);
+			}
+			return;
+		}
+	}
+
 	private void defences() {
 		for (int s:SIGNS) {
 			for (int n=Math.max(left,-W);n<=Math.min(right,W);n++) if (Math.abs(n)>5) {
@@ -108,10 +137,8 @@ final class GarrisonBuilder extends CompoundBuilder {
 				put(s*W,6,n,perimeterRail(s*W,n,W,D));
 				if (n%8==0) box(s*(W-1),1,n,s*(W-1),4,n,CONCRETE);
 			}
-			tower(s*90,0,10);
+			for (var t:EAST_TOWERS) tower(s*t.x,t.z,t.height);
 			for (int k:SIGNS) {
-				tower(s*90,k*74,11);
-				tower(s*17,k*74,9);
 				box(s*6,1,k*D,s*6,7,k*D,OLIVE_STEEL);
 				for (int i=0;i<4;i++) at(s*(i+2),1,k*76,HAZARD_BARRIER);
 			}

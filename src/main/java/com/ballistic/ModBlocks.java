@@ -79,7 +79,8 @@ public final class ModBlocks {
 				factory.apply(BlockBehaviour.Properties.ofFullCopy(base).setId(key).noLootTable()));
 	}
 	public static final Block DEPOT_BOUNDARY = scenery("depot_boundary",Blocks.BARRIER,BarrierBlock::new);
-	public static final Block DEPOT_LADDER = scenery("depot_ladder",Blocks.LADDER,LadderBlock::new);
+	public static final Block DEPOT_LADDER = scenery("depot_ladder",Blocks.IRON_BARS,
+			p -> new LadderBlock(p.sound(BlockSoundSets.IRON).strength(2.5f,6f)));
 	public static final Block STEEL_BARS = scenery("steel_bars",Blocks.IRON_BARS,IronBarsBlock::new);
 	public static final Block DEPOT_FITTING = scenery("depot_fitting",Blocks.IRON_BLOCK,DepotFittingBlock::new);
 	public static final Block DEPOT_SKYLIGHT = scenery("depot_skylight",Blocks.GLASS,Block::new);
@@ -105,6 +106,13 @@ public final class ModBlocks {
 		return Registry.register(BuiltInRegistries.BLOCK,key,
 				new RoofPanelBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BRICKS).setId(key)));
 	}
+	public static final Block STREET_FIXTURE = scenery("street_fixture", Blocks.IRON_BLOCK, StreetFixtureBlock::new);
+	public static final Block UTILITY_LINE = scenery("utility_line", Blocks.IRON_BLOCK, UtilityLineBlock::new);
+	public static final Block SIDEWALK = register("sidewalk", Blocks.STONE, Block::new);
+	public static final Block WARNING_TILE = register("warning_tile", Blocks.STONE, Block::new);
+	public static final Block MANHOLE = register("manhole", Blocks.IRON_BLOCK, Block::new);
+	public static final Block STRIPE_X = scenery("stripe_x", ASPHALT, Block::new);
+	public static final Block STRIPE_Z = scenery("stripe_z", ASPHALT, Block::new);
 	public static final Block RUIN_DETAIL = ruinDetail();
 	private static Block ruinDetail() {
 		var key = ResourceKey.create(Registries.BLOCK, Ballistic.id("ruin_detail"));
@@ -148,7 +156,7 @@ public final class ModBlocks {
 				new DamagedPane(BlockBehaviour.Properties.ofFullCopy(Blocks.GLASS_PANE).setId(key)));
 	}
 	public static final Block RUBBER_BLOCK = register("rubber_block", Blocks.BLACKSTONE, Block::new);
-	public static final List<Block> URBAN = List.of(CRACKED_ASPHALT, ROAD_PAINT, RUSTED_STEEL, OLIVE_STEEL,
+	public static final List<Block> URBAN = List.of(SIDEWALK, WARNING_TILE, MANHOLE, CRACKED_ASPHALT, ROAD_PAINT, RUSTED_STEEL, OLIVE_STEEL,
 			RED_PANEL, VENT_GRILLE, HAZARD_BARRIER, DUSTY_GLASS, RUBBER_BLOCK);
 	public static final Block ALPINE_SNOW = register("alpine_snow", Blocks.SNOW_BLOCK, Block::new);
 	public static final Block PINE_NEEDLES = register("pine_needles", Blocks.OAK_LEAVES, Block::new);

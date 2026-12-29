@@ -30,7 +30,6 @@ final class DepotBuilder extends CompoundBuilder {
 	}
 
 	private static final Block COPING=finish("fair_concrete").block();
-	@Override Block ladder() { return DEPOT_LADDER; }
 	private static final Block PAVERS=finish("basketweave_pavers").block(), STONE=finish("flagstone").block();
 
 	DepotBuilder(ChunkAccess chunk) { super(chunk,CENTER,FLOOR,0); }

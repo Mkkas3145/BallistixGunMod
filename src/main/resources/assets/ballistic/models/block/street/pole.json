@@ -1,0 +1,1 @@
+{"textures":{"particle":"ballistic:block/furniture/steel","steel":"ballistic:block/furniture/steel"},"elements":[{"from":[6.5,0,6.5],"to":[9.5,16,9.5],"faces":{"north":{"texture":"#steel"},"east":{"texture":"#steel"},"south":{"texture":"#steel"},"west":{"texture":"#steel"},"up":{"texture":"#steel"},"down":{"texture":"#steel"}}}]}

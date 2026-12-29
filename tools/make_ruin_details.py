@@ -125,15 +125,27 @@ save('lamp')
 box('bark',6,0,6,10,16,10)
 box('oxide',5.7,12,5.7,10.3,13,10.3)
 save('mast')
-box('wood',0,0,6,16,2,10)
-for x in [2,12]:
-    box('ceramic',x,2,7,x+2,5,9)
-    box('black',x,5,7,x+2,5.5,9)
+# Local +X runs along the span. Seat each cable in its own insulator cap.
+box('wood',6,0,0,10,2,16)
+box('oxide',5.85,0,7.25,10.15,2.14,8.75)
+for z in [3,13]:
+    box('steel',6.7,2,z-1.3,9.3,2.4,z+1.3)
+    box('ceramic',7.25,2.4,z-.75,8.75,5,z+.75)
+    for y in [2.85,3.85]:
+        box('ceramic',6.85,y,z-1.15,9.15,y+.45,z+1.15)
+    box('black',7,5,z-1,9,5.8,z+1)
+    box('steel',7.6,5.8,z-.55,8.4,6,z+.55)
 save('wire')
-for z in [7.25,9.0]:
-    box('rubber',0,.5,z,16,1.02,z+.44)
-save('cable','rubber')
-for z in [7.25,9.0]:
-    box('rubber',-.4,3.8,z,16.4,4.32,z+.44,22.5,'z')
-save('cable_end','rubber')
+
+# Half-block sections share edges when RuinsModel bends the span. The
+# final section extends into the pole cell, up to the centre of its cap.
+for name, length in [('cable',16), ('cable_end',24)]:
+    for z in [3,13]:
+        for x in range(0,length,8):
+            box('rubber',x,5.18,z-.22,x+8,5.62,z+.22)
+            faces = elements[-1]['faces']
+            del faces['east'], faces['west']
+            for face in faces.values():
+                face['uv'] = [4,7.75,12,8.25]
+    save(name,'rubber')
 (assets / 'blockstates/ruin_detail.json').write_text(json.dumps({'variants':variants},indent=2)+'\n')

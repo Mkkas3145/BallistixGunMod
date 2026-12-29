@@ -13,6 +13,8 @@ import com.ballistic.ModBlocks;
 import com.ballistic.RoadPaintBlock;
 import com.ballistic.RoadPropBlock;
 import com.ballistic.RoadVehicle;
+import com.ballistic.StreetFixtureBlock;
+import com.ballistic.StreetPart;
 import com.ballistic.world.SettlementPlan.Town;
 import com.ballistic.world.SettlementPlan.Use;
 import net.minecraft.core.BlockPos;
@@ -88,7 +90,7 @@ final class RuinedTown {
 		int i=Math.floorDiv(at.getX()-town.x(),p)*p, j=Math.floorDiv(at.getZ()-town.z(),p)*p;
 		if (!town.contains(i,j) || town.use(i,j)!=Use.MARKET) return -1;
 		var builder=new RuinedTown(level.getChunkAt(at),town);
-		var lot=builder.new Lot(town.x()+i+p/2,town.z()+j+p/2,i,j);
+		var lot=builder.new Lot(i,j,true);
 		return lot.clearPassages(level);
 	}
 
@@ -104,7 +106,7 @@ final class RuinedTown {
 			int p=town.pitch(), dx=x-town.x(), dz=z-town.z();
 			for (int i=Math.floorDiv(dx,p)*p;i<=dx+15;i+=p) for (int j=Math.floorDiv(dz,p)*p;j<=dz+15;j+=p) {
 				if (town.contains(i,j) && town.use(i,j)==Use.DEPOT)
-					builder.new Lot(town.x()+i+p/2,town.z()+j+p/2,i,j).repairPoster();
+					builder.new Lot(i,j,true).repairPoster();
 			}
 			return;
 		}
@@ -152,7 +154,7 @@ final class RuinedTown {
 			int rx=Math.floorMod(x-town.x(),p);
 			if ((rx==3 || rx==4) && Math.floorMod(z-town.z(),p)==4) {
 				int pole=x+4-rx;
-				if (town.street(pole,z)==4 && town.margin(pole,z)<0 && town.margin(pole-1,z)<0 && town.street(pole-4,z)==0) {
+				if (!Streets.hasSignals(town,pole-4,z-4) && town.street(pole,z)==4 && town.margin(pole,z)<0 && town.margin(pole-1,z)<0 && town.street(pole-4,z)==0) {
 					if (random(town.salt()+97,pole,z)<.43*Reclamation.wear(pole,z)) {
 						if (rx==4) set(x,1,z,detail(Kind.LAMP,Direction.NORTH));
 						continue;
@@ -168,7 +170,7 @@ final class RuinedTown {
 			if (ground.is(ASPHALT) || ground.is(CRACKED_ASPHALT)) {
 				// Both halves of a 44 m street share one dash phase. Leave the junction clear.
 				if (town.mainRoad(x,z) && across<=2 && along>=5 && across==Math.min(u,v)) {
-					boolean crossing = along<=6;
+					boolean crossing = along<=6 && town.crossing(x,z,u>v);
 					if (crossing || (across==0 && along>=9 && (along-9)%6<3)) {
 						set(x,0,z,ROAD_PAINT.defaultBlockState()
 								.setValue(RoadPaintBlock.AXIS,u>v ? Direction.Axis.X : Direction.Axis.Z)
@@ -176,12 +178,22 @@ final class RuinedTown {
 					}
 				}
 				continue;
-			} else if (town.city() && (across==4 || edge<-3)) {
+			} else if (town.city() && across>=3 && across<=5 && edge<0) {
+				surface=SIDEWALK;
+			} else if (across>=5 && edge<0 && edge>=-5 && Math.min(u,v)<across && town.sharedEdge(x,z,u>v)) {
+				// A worn footpath down the shared garden. Feather the verge
+				// into the paving rather than leaving a straight strip of lawn.
+				double meander=HighlandTerrain.noise(town.salt()+840,x,z,10);
+				int offset=Math.floorMod((u<v?x-town.x():z-town.z())+p/2,p)-p/2;
+				if (Math.abs(offset-meander*1.6)<1.35) surface=wear<.3?RIVER_GRAVEL:PAVERS;
+				else if (town.city() && -edge>3+meander*2+wear) surface=PAVERS;
+				else surface=wear<.42?MOSSY_SOIL:MEADOW_GRASS;
+			} else if (town.city() && edge<-3) {
 				// Only break the outer paving. Lot entrances are paved afterwards.
 				double erosion = HighlandTerrain.noise(town.salt()+813,x,z,5.5);
 				if (across>=5 && across<=9 && erosion+.32*wear+.74*Reclamation.wear(x,z)>.49) {
 					surface = wear<.16 ? RIVER_GRAVEL : wear<.69 ? MOSSY_SOIL : MEADOW_GRASS;
-				} else surface = wear<.06 ? RIVER_GRAVEL : across==4 ? CONCRETE : PAVERS;
+				} else surface = wear<.06 ? RIVER_GRAVEL : PAVERS;
 			} else {
 				surface = ground.is(RIVER_GRAVEL) ? RIVER_GRAVEL : wear<.10 ? SOIL : wear<.27 ? MOSSY_SOIL : MEADOW_GRASS;
 			}
@@ -192,62 +204,53 @@ final class RuinedTown {
 		int left=Math.floorDiv(dx-5,p)*p, top=Math.floorDiv(dz-5,p)*p;
 		for (int i=left;i<=dx+19;i+=p) for (int j=top;j<=dz+19;j+=p) {
 			if (!town.contains(i,j) || town.hospital(i,j)) continue;
-			int x=town.x()+i+p/2, z=town.z()+j+p/2;
-			new Lot(x,z,i,j).build();
+			new Lot(i,j,false).build();
 		}
 		if (town.city() && Math.abs(x0+8-town.x()-p)<=48 && Math.abs(z0+8-town.z()-p)<=48)
 			new HospitalBuilder(town,chunk).build();
+		new Streets(town,this::set).build(x0,z0);
 	}
 
 
 
 	private final class Lot {
-		final int x,z,side,limit;
+		final int x,z,side,limit,du,dv,left,right,fore,back;
 		final long key;
 		final Random rng;
 		final Use use;
+		final Facility facility;
 		final Block wall, trim;
 		final int w,d,floors;
 		final boolean collapsed;
 		final float wear;
 
-		Lot(int x,int z,int i,int j) {
-			this.x=x;
-			this.z=z;
+		Lot(int i,int j,boolean legacy) {
+			x=town.x()+i+town.pitch()/2;
+			z=town.z()+j+town.pitch()/2;
 			key=town.salt() ^ i*0x9e3779b97f4a7c15L ^ j*0x632be59bd9b4e019L;
 			rng=new Random(key);
 			limit=town.pitch()/2-4;
-			int p=town.pitch();
-			boolean central=Math.abs(i+p/2)<=p && Math.abs(j+p/2)<=p;
-			use=town.use(i,j);
-			int front=central ? (j<0 ? 2 : 0) : rng.nextInt(4);
-			for (int n=0;n<4;n++) {
-				var dir=FACING[front];
-				if (town.street(x-dir.getStepX()*p/2,z-dir.getStepZ()*p/2)==0) break;
-				front=(front+1)&3;
-			}
-			side=front;
-			w=switch (use) {
-				case HOUSE -> 9+rng.nextInt(3);
-				case SCHOOL -> limit-3;
-				case DEPOT -> limit-2;
-				default -> limit-3-rng.nextInt(2);
-			};
-			d=switch (use) {
-				case HOUSE -> 8+rng.nextInt(3);
-				case SCHOOL -> limit-4;
-				case DEPOT -> limit-3;
-				default -> limit-4-rng.nextInt(2);
-			};
-			floors=town.storeys(i,j,use);
+			facility=legacy?null:town.facility(i,j);
+			use=facility==Facility.VILLA?Use.FLATS:town.use(i,j);
+			var plot=BuildingPlot.plan(town,i,j,use,rng,legacy);
+			side=plot.side();
+			w=plot.w();
+			d=plot.d();
+			du=plot.du();
+			dv=plot.dv();
+			left=plot.left();
+			right=plot.right();
+			fore=-limit-dv;
+			back=plot.back();
+			floors=facility==Facility.VILLA?3:town.storeys(i,j,use);
 			wear=Reclamation.wear(x,z);
 			collapsed=rng.nextInt(3)==0 && serviceDoors();
 			wall=WALLS[rng.nextInt(WALLS.length)];
 			trim=TRIM[rng.nextInt(TRIM.length)];
 		}
 
-		int worldX(int u,int v) {return x + switch (side) {case 0->u;case 1->-v;case 2->-u;default->v;};}
-		int worldZ(int u,int v) {return z + switch (side) {case 0->v;case 1->u;case 2->-v;default->-u;};}
+		int worldX(int u,int v) {u+=du; v+=dv; return x + switch (side) {case 0->u;case 1->-v;case 2->-u;default->v;};}
+		int worldZ(int u,int v) {u+=du; v+=dv; return z + switch (side) {case 0->v;case 1->u;case 2->-v;default->-u;};}
 		void put(int u,int h,int v,Block b) {put(u,h,v,b.defaultBlockState());}
 		// Keep the complete plan at window height, including the neighbouring
 		// chunk's partitions. Only actual block writes are clipped to this chunk.
@@ -296,13 +299,19 @@ final class RuinedTown {
 		}
 
 		void build() {
-			if (x+limit>=x0 && x-limit<x0+16 && z+limit>=z0 && z-limit<z0+16) switch (use) {
+			int extent=town.pitch()/2-1;
+			boolean buildingHere=x+extent>=x0 && x-extent<x0+16 && z+extent>=z0 && z-extent<z0+16;
+			boolean service=facility!=null && facility!=Facility.VILLA;
+			if (buildingHere && service)
+				new ServiceLot(town,chunk,facility,x,z,side,key).build();
+			else if (buildingHere) switch (use) {
 				case CHECKPOINT -> checkpoint();
 				case YARD -> yard();
 				case PARK -> park();
 				default -> building();
 			}
-			if (use==Use.HOUSE || use==Use.FLATS || use==Use.MARKET) {
+			if (!service && use==Use.HOUSE && town.city()) garden();
+			if (!service && (use==Use.HOUSE || use==Use.FLATS || use==Use.MARKET)) {
 				// Evaluate the crown even when its trunk lies across a chunk boundary.
 				for (int corner=0;corner<4;corner++) {
 					if (random(key,corner,801)<(town.city()?.44:.55)) streetTree(corner);
@@ -339,19 +348,45 @@ final class RuinedTown {
 			}
 		}
 
+		// The old residential plots have garden space on the deep side,
+		// not a paved square filling the entire block around a small house.
+		void garden() {
+			for (int u=left+1;u<right;u++) for (int v=fore+1;v<back;v++) {
+				int gap=Math.max(Math.abs(u)-w,Math.abs(v)-d);
+				if (gap<3 || v<0 && Math.abs(u)<=3 || v>0 && u>=0 && u<=3) continue;
+				int a=worldX(u,v),b=worldZ(u,v);
+				if (!local(a,b) || town.street(a,b)<6 || Math.min(u-left,right-u)<2) continue;
+				double edge=HighlandTerrain.noise(key+812,a,b,5);
+				if (gap>3.4+edge*2.3)
+					put(u,0,v,edge<-.22?MOSSY_SOIL:MEADOW_GRASS);
+			}
+			for (int sign:new int[]{-1,1}) {
+				int room=(sign<0?-left:right)-w;
+				if (room<9) continue;
+				int u=sign*(w+room/2);
+				int v=(int)(random(key,sign,814)*9)-4;
+				tree(u,v,sign+6);
+				if (room>=13) tree(u+sign*2,v+(v>0?-8:8),sign+9);
+			}
+		}
+
 		// Tree pits sit outside the building and away from the paths, lamps and cover.
 		void streetTree(int corner) {
-			int u=((corner&1)==0?1:-1)*(limit-2);
-			int v=((corner&2)==0?1:-1)*(limit-1);
+			int u=(corner&1)==0?right-1:left+1;
+			int v=(corner&2)==0?back-1:fore+1;
+			if (Math.abs(v)>d+1) tree(u,v,corner);
+		}
+
+		void tree(int u,int v,int id) {
 			int cx=worldX(u,v), cz=worldZ(u,v);
 			if (cx+3<x0 || cz+3<z0 || cx-3>x0+15 || cz-3>z0+15) return;
-			int height=6+(int)(random(key,corner,802)*4);
+			int height=6+(int)(random(key,id,802)*4);
 			put(u,0,v,MOSSY_SOIL);
 			box(u,1,v,u,height,v,OAK_LOG);
 			scatter(u-Integer.signum(u),1,v,Kind.ROOTS,1);
 			scatter(u,1,v-Integer.signum(v),Kind.ROOTS,0);
 			for (int a=-3;a<=3;a++) for (int b=-3;b<=3;b++) {
-				if (Math.abs(v+b)<=d+1) continue;
+				if (Math.abs(v+b)<=d+1 && Math.abs(u+a)<=w+1) continue;
 				int wx=worldX(u+a,v+b), wz=worldZ(u+a,v+b);
 				if (!local(wx,wz)) continue;
 				for (int h=-2;h<=2;h++) {
@@ -367,7 +402,7 @@ final class RuinedTown {
 		// so the returns, floors, balconies and roof follow the same outline.
 		int front(int u) {
 			return -d + switch (use) {
-				case FLATS -> u>=w-5 ? 4 : 0;
+				case FLATS -> u>=w-5 ? Math.min(4,d-9) : 0;
 				case MARKET -> Math.abs(u)<=3 ? 2 : 0;
 				default -> 0;
 			};
@@ -438,6 +473,13 @@ final class RuinedTown {
 			if (depot || use==Use.HOUSE) gable(roof,depot?"iron_roof":ROOFS[rng.nextInt(ROOFS.length)]);
 			else flatRoof(roof);
 			entrance();
+			StreetPart sign=facility==Facility.VILLA?StreetPart.SIGN_VILLA:switch(use) {
+				case MARKET -> StreetPart.SIGN_SUPERMARKET;
+				case DEPOT -> StreetPart.SIGN_DEPOT;
+				case SCHOOL -> StreetPart.SIGN_SCHOOL;
+				default -> null;
+			};
+			if (sign!=null) put(0,depot?6:4,-d-3,StreetFixtureBlock.of(sign,FACING[(side+2)&3]));
 			if (use==Use.FLATS) balconies();
 			remnants();
 			if (collapsed) {
@@ -497,7 +539,7 @@ final class RuinedTown {
 				if (wear>.44) scatter(-2,1,-d+2,Kind.CASE,1);
 				if (use==Use.HOUSE && wear>.52) scatter(-5,1,4,Kind.CHAIR_DOWN,3);
 			}
-			if (random(key,73,15)<.57) scatter(-5,1,-limit+2,Kind.SIGN,2);
+			if (random(key,73,15)<.57) scatter(-5,1,fore+2,Kind.SIGN,2);
 			// The depot opening spans -3..3 and the canopy posts stand at ±4.
 			// Use the first clear masonry face even when it lies across a chunk seam.
 			if (hasPoster()) {
@@ -506,15 +548,9 @@ final class RuinedTown {
 			}
 			if (use==Use.DEPOT || use==Use.SCHOOL) {
 				for (int u=-w;u<=-6;u++) if (random(key,u,77)>.19)
-					scatter(u,1,-limit,Kind.FENCE,2);
+					scatter(u,1,fore,Kind.FENCE,2);
 			}
-			if (use==Use.DEPOT || use==Use.MARKET && wear>.62) {
-				for (int a:new int[]{-5,5}) {
-					for (int h=1;h<=5;h++) scatter(a,h,limit,Kind.MAST,0);
-					scatter(a,6,limit,Kind.WIRE,0);
-				}
-				for (int a=-4;a<=4;a++) scatter(a,6,limit,Math.abs(a)==4?Kind.CABLE_END:Kind.CABLE,a>0?2:0);
-			}
+
 		}
 
 		boolean serviceDoors() { return use==Use.MARKET || use==Use.DEPOT; }
@@ -638,11 +674,11 @@ final class RuinedTown {
 
 		void entrance() {
 			int aw=use==Use.DEPOT?4:use==Use.HOUSE?2:4;
-			box(-aw,0,-limit,aw,0,front(0),PAVERS);
-			box(rearStart(),0,d,rearStart()+1,0,limit,PAVERS);
+			box(-aw,0,fore,aw,0,front(0),PAVERS);
+			box(rearStart(),0,d,rearStart()+1,0,back,PAVERS);
 			if (serviceDoors()) {
-				box(-limit,0,-d+2,-w,0,-d+3,PAVERS);
-				box(w,0,d-3,limit,0,d-2,PAVERS);
+				box(left,0,-d+2,-w,0,-d+3,PAVERS);
+				box(w,0,d-3,right,0,d-2,PAVERS);
 			}
 			int h=use==Use.DEPOT?6:4;
 			box(-aw,h,-d-2,aw,h,-d-1,trim);
@@ -650,8 +686,8 @@ final class RuinedTown {
 			for (int sign : new int[]{-1,1}) {
 				column(sign*aw,-d-2,h-1);
 				int u=sign*(w-4);
-				box(u-1,1,-limit+1,u+1,1,-limit+1,MASONRY);
-				put(u,2,-limit+1,HALF);
+				box(u-1,1,fore+1,u+1,1,fore+1,MASONRY);
+				put(u,2,fore+1,HALF);
 			}
 			if (use==Use.MARKET) {
 				for (int u=-aw;u<=aw;u+=2) put(u,h,-d-2,PALE);
@@ -668,7 +704,7 @@ final class RuinedTown {
 				int inward=s>0?1:3;
 				for (int e : new int[]{-1,1}) {
 					int turn=e>0?2:0;
-					int end=e<0 && s>0 ? d-4 : d;
+					int end=e<0 && s>0 ? -front(w) : d;
 					for (int i=5;i<d;i++) {
 						if (e<0 && i>=-front(2*s)) break;
 						box(2*s,h+(i==6 || i==7?4:1),e*i,2*s,h+4,e*i,MASONRY);
@@ -686,7 +722,7 @@ final class RuinedTown {
 					prop(NIGHTSTAND,s*(w-2),h+1,rear,turn);
 					prop(WARDROBE,s*9,h+1,rear,inward);
 					prop(SOFA,4*s,h+1,e*8,4-inward);
-					prop(SOFA,4*s,h+1,e*9,4-inward);
+					if (d>10) prop(SOFA,4*s,h+1,e*9,4-inward);
 					prop(COFFEE_TABLE,6*s,h+1,8*e,turn);
 					prop(FRIDGE,3*s,h+1,e*(d-1),turn);
 					prop(SINK,4*s,h+1,e*(d-1),turn);

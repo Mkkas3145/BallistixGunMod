@@ -1,6 +1,8 @@
 package com.ballistic.world;
 
 import com.ballistic.Fixture;
+import com.ballistic.StreetPart;
+import com.ballistic.StreetFixtureBlock;
 import com.ballistic.RuinDetailBlock.Kind;
 import static com.ballistic.RuinDetailBlock.detail;
 import com.ballistic.FurnitureBlock;
@@ -243,6 +245,7 @@ final class HospitalBuilder {
 	private void exterior() {
 		for (int s:SIGNS) {
 			box(-5,0,s*33,5,0,s*40,PAVING);
+			put(0,5,s*40,StreetFixtureBlock.of(StreetPart.SIGN_HOSPITAL,s<0?Direction.NORTH:Direction.SOUTH));
 			box(-7,5,s*33,7,5,s*39,s<0 ? OLIVE_STEEL : RED_PANEL);
 			for (int a:SIGNS) {
 				for (int h=1;h<=4;h++) put(6*a,h,38*s,RoadPropBlock.pillar(h,4));

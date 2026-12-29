@@ -35,6 +35,10 @@ public final class BuildingModel extends WrapperBlockStateModel {
 		var sets = new IdentityHashMap<Block, BuildingSet>();
 		for (var set : ModBlocks.BUILDINGS) set.forEach(block -> sets.put(block, set));
 		ModelLoadingPlugin.register(context -> context.modifyBlockModelAfterBake().register((model, ctx) -> {
+			if (ctx.state().is(ModBlocks.SIDEWALK)) {
+				var mat=new Material(Ballistic.id("block/building/sidewalk"));
+				return new BuildingModel(model,ctx.baker().materials().get(mat,()->"sidewalk").sprite(),ctx.state(),Profile.MASONRY);
+			}
 			var set = sets.get(ctx.state().getBlock());
 			if (set == null) return model;
 			var material = new Material(Ballistic.id("block/building/" + set.id()));

@@ -70,8 +70,12 @@ public final class Highlands {
 		SpawnZone.init();
 		ServerChunkEvents.CHUNK_LOAD.register(Highlands::clearStoredLight);
 		ServerChunkEvents.CHUNK_LOAD.register((level,chunk,generated) -> {
-			if (!generated && level.dimension().equals(WORLD))
-				RuinedTown.repairDepotPosters(chunk,level.getChunkSource().randomState().seed());
+			if (!generated && level.dimension().equals(WORLD)) {
+				long seed=level.getChunkSource().randomState().seed();
+				RuinedTown.repairDepotPosters(chunk,seed);
+				GarrisonBuilder.upgradeLadders(chunk,seed);
+				ServiceLot.upgradeCoffeeMachine(chunk,seed);
+			}
 		});
 		Registry.register(BuiltInRegistries.CHUNK_GENERATOR, WORLD.identifier(), HighlandGenerator.CODEC);
 		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) ->

@@ -48,6 +48,7 @@ record SettlementPlan(long seed, int ox, int oz, List<Town> towns, OutpostPlan o
 		private static final int LOT=1, EAST=2, SOUTH=4, JUNCTION=8;
 		private final int p, cx, cz, stride;
 		private final byte[] cells;
+		private java.util.Map<Parcel,Facility> facilities;
 
 		Grid(int pitch, int width, int depth, List<Parcel> lots, List<Street> roads) {
 			p=pitch;
@@ -71,7 +72,13 @@ record SettlementPlan(long seed, int ox, int oz, List<Town> towns, OutpostPlan o
 		int margin(int x,int z) {
 			int i=Math.floorDiv(x,p),j=Math.floorDiv(z,p);
 			int u=x-i*p,v=z-j*p;
-			if (lot(i,j)) return -Math.min(Math.min(u,p-u),Math.min(v,p-v));
+			if (lot(i,j)) {
+				// A shared boundary is interior, even where the road has been
+				// removed. Don't let a one-block strip of highway resurface.
+				if (u==0 && lot(i-1,j) && (v!=0 || lot(i-1,j-1) && lot(i,j-1))) return -1;
+				if (v==0 && u!=0 && lot(i,j-1)) return -1;
+				return -Math.min(Math.min(u,p-u),Math.min(v,p-v));
+			}
 			int best=9999;
 			// Grading extends 46 m and outpost exclusion extends 96 m.
 			for (int a=Math.max(-cx,i-3);a<=Math.min(cx,i+3);a++) {
@@ -123,6 +130,10 @@ record SettlementPlan(long seed, int ox, int oz, List<Town> towns, OutpostPlan o
 			return Math.hypot(i+pitch*.5,j+pitch*.5)/(pitch*Math.sqrt(lots.size()/Math.PI));
 		}
 
+		Facility facility(int i,int j) {
+			return grid.facilities.get(new Parcel(i,j));
+		}
+
 		Use use(int i,int j) {
 			if (hospital(i,j)) return Use.HOSPITAL;
 			if (i==-pitch && j==-pitch) return Use.SCHOOL;
@@ -140,7 +151,11 @@ record SettlementPlan(long seed, int ox, int oz, List<Town> towns, OutpostPlan o
 				return Use.MARKET;
 			if (!city()) return roll>.95 ? Use.DEPOT : Use.HOUSE;
 			if (r>.62 && district<-.48 && roll>.87) return Use.SCHOOL;
-			return r+.30*district>.87 && roll<.76 ? Use.HOUSE : Use.FLATS;
+			// Older low-rise streets survive between apartment blocks. Use
+			// a neighbourhood field so houses appear in groups, not a checkerboard.
+			double lowRise=noise(salt+838,x+i,z+j,pitch*2.4);
+			if (r+.30*district>.87 && roll<.76 || lowRise+.42*(roll-.5)>.35) return Use.HOUSE;
+			return Use.FLATS;
 		}
 
 		int storeys(int i,int j,Use use) {
@@ -148,11 +163,24 @@ record SettlementPlan(long seed, int ox, int oz, List<Town> towns, OutpostPlan o
 			return switch (use) {
 				case SCHOOL -> city()?3:2;
 				case HOSPITAL -> 7;
-				case FLATS -> (int)Math.clamp(11-8*radius(i,j)+age*4,3,13);
+				case FLATS -> (int)Math.clamp(9-7*radius(i,j)+age*7,3,13);
 				case HOUSE -> age<.35 ? 1 : 2;
 				case PARK, YARD -> 0;
 				default -> 1;
 			};
+		}
+
+		boolean sharedEdge(int a,int b,boolean alongX) {
+			int i=Math.floorDiv(a-x+(alongX?0:pitch/2),pitch);
+			int j=Math.floorDiv(b-z+(alongX?pitch/2:0),pitch);
+			return grid.lot(i,j) && (alongX ? grid.lot(i,j-1) : grid.lot(i-1,j));
+		}
+
+		boolean crossing(int a,int b,boolean alongX) {
+			// Is there a real side street at the nearest junction?
+			int i=Math.floorDiv(a-x+pitch/2,pitch), j=Math.floorDiv(b-z+pitch/2,pitch);
+			return alongX ? ((grid.flags(i,j)|grid.flags(i,j-1))&Grid.SOUTH)!=0
+					: ((grid.flags(i,j)|grid.flags(i-1,j))&Grid.EAST)!=0;
 		}
 
 		boolean mainRoad(int a,int b) {
@@ -297,10 +325,48 @@ record SettlementPlan(long seed, int ox, int oz, List<Town> towns, OutpostPlan o
 					roads.add(new Street(k,edge,k+p,edge));
 				}
 			}
+			joinPlots(lots,roads);
 			var parcels=List.copyOf(lots);
 			var streets=List.copyOf(roads);
-			return new Town(x,z,y,growth.width,growth.depth,p,salt,parcels,streets,
-					new Grid(p,growth.width,growth.depth,parcels,streets));
+			var grid=new Grid(p,growth.width,growth.depth,parcels,streets);
+			var town=new Town(x,z,y,growth.width,growth.depth,p,salt,parcels,streets,grid);
+			grid.facilities=Facility.plan(town);
+			return town;
+		}
+
+		// Fold neighbouring plots into larger blocks. Keep the two through routes,
+		// the hospital ring and every connection to the countryside. An edge can
+		// disappear only while a three-sided detour still joins its endpoints.
+		private void joinPlots(Set<Parcel> lots, Set<Street> roads) {
+			int p=pitch;
+			for (var c:lots) {
+				int i=c.i,j=c.j;
+				double district=noise(salt+316,x+i,z+j,3.2*p);
+				for (int axis=0;axis<2;axis++) {
+					boolean east=axis==0;
+					int a=i+(east?p:0), b=j+(east?0:p);
+					if (!lots.contains(new Parcel(a,b)) || (east?a:b)==0) continue;
+					if (p==CITY_PITCH && (inHospital(i,j) || inHospital(a,b))) continue;
+					// Favour longer blocks along a common axis within a neighbourhood.
+					double chance=(p==CITY_PITCH?.45:.62)+(east?district:-district)*.42;
+					if (random(salt+317+axis,i,j)>=chance) continue;
+					int here=frontages(roads,i,j), there=frontages(roads,a,b);
+					if (Math.min(here,there)<2 || Math.max(here,there)<4) continue;
+					roads.remove(new Street(a,b,a+(east?0:p),b+(east?p:0)));
+				}
+			}
+		}
+
+		private boolean inHospital(int i,int j) {
+			return i>=0 && i<2*pitch && j>=0 && j<2*pitch;
+		}
+
+		private int frontages(Set<Street> roads,int i,int j) {
+			int p=pitch;
+			return (roads.contains(new Street(i,j,i+p,j))?1:0)
+					+(roads.contains(new Street(i,j+p,i+p,j+p))?1:0)
+					+(roads.contains(new Street(i,j,i,j+p))?1:0)
+					+(roads.contains(new Street(i+p,j,i+p,j+p))?1:0);
 		}
 
 		private boolean meetsRoad(long seed,int i,int j,int du,int dv) {

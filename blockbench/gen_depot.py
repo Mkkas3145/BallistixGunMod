@@ -110,8 +110,37 @@ def frame(name,boxes):
 
 frame('depot_skylight',[([x,0,0],[x+1,16,16]) for x in [0,15]]+
       [([1,0,z],[15,16,z+1]) for z in [0,15]]+[([7,14,1],[9,16,15])])
-frame('depot_ladder',[([x,0,13],[x+2,16,16]) for x in [1,13]]+
-      [([3,y,13],[13,y+1,15]) for y in range(1,16,4)])
+def iron_ladder():
+    # One metre module. Keep the front flush with LadderBlock's three-pixel depth.
+    rng=Random(987)
+    sheet=Image.new('RGB',(64,64))
+    for y in range(64):
+        for x in range(64):
+            if x<16:
+                v=[64,146,105,99,101,94,87,53][x%8]
+                if x>=8: v-=24
+            else:
+                v=[178,140,122,86,61,48,81,95][y%8]
+                if x<20 or x>=60: v-=34
+            v+=rng.randint(-10,10)
+            color=(v-8,v,v+3)
+            if rng.random()<.024 and (x<16 or x<21 or x>=59):
+                color=(114,78,54)
+            sheet.putpixel((x,y),color)
+    sheet.save(folder/'ladder_steel.png')
+    parts=[]
+    def piece(lo,hi,uv,skip=()):
+        faces={d:{'texture':'#metal','uv':uv} for d in ('east','west','up','down','north','south') if d not in skip}
+        parts.append({'from':lo,'to':hi,'faces':faces})
+    for x in (2,14):
+        piece([x-1,0,13.25],[x+1,16,14.75],[0,0,2,16])
+        piece([x-1.5,6.5,15.5],[x+1.5,9.5,16],[2,0,4,3],['south'])
+        piece([x-.75,7,14.75],[x+.75,9,15.5],[2,3,4,5],['north','south'])
+        piece([x-.5,7.5,13],[x+.5,8.5,13.25],[4,0,5,1],['south'])
+    for y in (2,6,10,14):
+        piece([3,y-.625,13.375],[13,y+.625,14.625],[4,y-2,16,y-.75],['east','west'])
+    fixture('depot_ladder',{'textures':{'metal':'ballistic:block/depot/ladder_steel','particle':'#metal'},'elements':parts})
+iron_ladder()
 save('blockstates/depot_ladder.json',{'variants':{'facing='+d:{'model':'ballistic:block/depot_ladder','y':90*i}
       for i,d in enumerate(('north','east','south','west'))}})
 save('../../data/minecraft/tags/block/climbable.json',{'replace':False,'values':['ballistic:depot_ladder']})
