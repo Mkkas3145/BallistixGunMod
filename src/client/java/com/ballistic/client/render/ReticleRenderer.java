@@ -3,6 +3,7 @@ package com.ballistic.client.render;
 import java.util.function.Consumer;
 
 import com.ballistic.Ballistic;
+import com.ballistic.client.AimState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
@@ -97,8 +98,9 @@ public final class ReticleRenderer implements SpecialModelRenderer<Void> {
 		// 배율 스코프면 렌즈의 자리를 알려 주고 끝낸다. 총을 다 그린 뒤 그 안에 확대된 장면이 그려지고,
 		// 조준선도 그때 함께 그려진다 (여기서 그리면 렌즈가 덮어 버린다)
 		if (this.lens != null) {
-			ScopeLens.capture(poseStack.last().pose(), this.center, eye, this.lens.radius() * PX, this.lens.magnification(),
-					this.lens.depth() * PX, this.lens.apertureRadius() * PX, this.lens.apertureDepth() * PX, this.lens.distortion(), shape, scale);
+			var camera = Minecraft.getInstance().gameRenderer.gameRenderState().levelRenderState.cameraRenderState;
+			float lensScale = scale * AimState.reticleScale(this.lens, camera.projectionMatrix.m11());
+			ScopeLens.capture(poseStack.last().pose(), this.center, eye, this.lens, shape, lensScale);
 			return;
 		}
 		// 조준선이 창틀에 닿기 전에 사라지도록, 조준선의 반지름만큼은 안쪽에서 끊는다

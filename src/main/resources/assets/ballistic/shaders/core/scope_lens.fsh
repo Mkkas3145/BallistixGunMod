@@ -20,7 +20,7 @@ layout(std140) uniform LensUniforms {
     vec4 ReticleE;      // 조준선: 바깥쪽 굵은 기둥이 시작하는 거리 (0 이면 없음), 기둥의 굵기, 아래 눈금이 좁아지는 비율, 밀닷의 점 반지름 (0 이면 좌우 눈금)
     vec4 ReticleColor;  // 조준선의 색 (검정이면 유리에 새긴 조준선), 가운데 빛나는 부분의 반지름 (0 이면 없음)
     vec4 ReticleLit;    // 가운데 빛나는 부분의 색 / 1 이면 렌즈 없이 조준선만 그린다 (배율이 없는 조준기)
-    vec4 Focus;         // 주변 흐림의 UV 간격, 아이박스 폭의 역수, 미사용
+    vec4 Focus;         // 주변 흐림의 UV 간격, 아이박스 폭의 역수, 가변 스코프의 외곽선 연장 여부
 };
 
 uniform sampler2D Scene;
@@ -57,6 +57,11 @@ vec3 peripheralBlur(vec2 uv) {
         sum += texture(Scene, uv + d).rgb + texture(Scene, uv - d).rgb;
     }
     return sum / 25.0;
+}
+
+// 가변 스코프의 선은 조준축이 중심에서 벗어나도 렌즈와 접안부의 경계(inside)까지 이어진다.
+float lineEnd(float along, float limit, float pixel) {
+    return Focus.w > 0.5 ? 1.0 : clamp((limit - along) / pixel + 0.5, 0.0, 1.0);
 }
 
 void main() {
@@ -160,7 +165,7 @@ void main() {
     // 눈금들을 잇는 세로선
     if (Aperture.w > 0.0 && drops > 0) {
         float stem = clamp((Aperture.w * 0.5 - abs(mark.x)) / pixel + 0.5, 0.0, 1.0)
-                * clamp((-mark.y - ViewportDepth.w) / pixel + 0.5, 0.0, 1.0) * clamp((lastDrop + mark.y) / pixel + 0.5, 0.0, 1.0);
+                * clamp((-mark.y - ViewportDepth.w) / pixel + 0.5, 0.0, 1.0) * lineEnd(-mark.y, lastDrop, pixel);
         reticle = max(reticle, stem);
     }
     // 가로선 위의 좌우 눈금: 일정한 간격의 짧은 세로 막대 (바람 보정·거리 측정용)
@@ -181,7 +186,7 @@ void main() {
         bool sideways = abs(mark.x) >= abs(mark.y);
         if (down || sideways || ReticleE.w > 0.0) {
             float post = clamp((ReticleE.y * 0.5 - across) / pixel + 0.5, 0.0, 1.0)
-                    * clamp((along - ReticleE.x) / pixel + 0.5, 0.0, 1.0) * clamp((ReticleB.x - along) / pixel + 0.5, 0.0, 1.0);
+                    * clamp((along - ReticleE.x) / pixel + 0.5, 0.0, 1.0) * lineEnd(along, ReticleB.x, pixel);
             reticle = max(reticle, post);
         }
     }
@@ -197,9 +202,9 @@ void main() {
         // 네 방향의 눈금. 위쪽은 길이를 따로 줄 수 있고, 아래쪽은 세로선(거리 보정 눈금을 잇는 선)이 있으면 그것이 대신한다
         bool vertical = abs(mark.y) > abs(mark.x);
         float reach = vertical && mark.y > 0.0 && ViewportDepth.z > 0.0 ? ViewportDepth.z : ReticleB.x;
-        if (vertical && mark.y < 0.0 && Aperture.w > 0.0) reach = 0.0;
         float tick = clamp((ReticleB.y * 0.5 - across) / pixel + 0.5, 0.0, 1.0)
-                * clamp((along - ReticleA.w) / pixel + 0.5, 0.0, 1.0) * clamp((reach - along) / pixel + 0.5, 0.0, 1.0);
+                * clamp((along - ReticleA.w) / pixel + 0.5, 0.0, 1.0) * lineEnd(along, reach, pixel);
+        if (vertical && mark.y < 0.0 && Aperture.w > 0.0) tick = 0.0;
         reticle = max(reticle, tick);
     }
     // 색: 빛을 내는 조준선은 빨강, 유리에 새긴 조준선은 검정. 새긴 조준선의 한가운데만 불이 들어오는 것도 있다

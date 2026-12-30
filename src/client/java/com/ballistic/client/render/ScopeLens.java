@@ -91,6 +91,7 @@ public final class ScopeLens {
 	 * plainAlpha 는 조준선이 보이는 정도 (눈이 창 가장자리로 갈수록 사라진다).
 	 */
 	private static boolean plain;
+	private static boolean extendToRim;
 	private static float plainAlpha;
 	/** 배율이 없는 조준기의 창 모양 (조준선 기준, 블록 단위): 반폭, 아랫변, 윗변, 모서리의 둥글기. 반폭이 0 이면 창이 없다. */
 	private static final float[] plainWindow = new float[4];
@@ -152,14 +153,16 @@ public final class ScopeLens {
 	 * pose 는 총 모델 좌표를 손을 그리는 좌표계로 옮기는 변환, sightPoint 는 조준면의 중심, eyePosition 은 눈의 위치
 	 * (둘 다 모델 좌표, 블록 단위).
 	 */
-	public static void capture(Matrix4f pose, Vector3f sightPoint, Vector3f eyePosition, float lensRadius, float lensMagnification,
-			float lensDepth, float lensApertureRadius, float lensApertureDepth, float lensDistortion,
+	public static void capture(Matrix4f pose, Vector3f sightPoint, Vector3f eyePosition, PartRefs.Lens lens,
 			PartRefs.Reticle shape, float shapeScale) {
 		captured = true;
 		plain = false;
+		extendToRim = lens.variable();
+		float px = 1.0F / 16.0F;
+		float lensRadius = lens.radius() * px;
 		// 2배의 허용 폭을 유지하고 고배율에서도 작은 호흡 흔들림으로 시야가 닫히지 않도록 제한한다.
 		float selected = com.ballistic.client.AimState.scopeMagnification();
-		float power = selected >= 1.0F ? selected : lensMagnification;
+		float power = selected >= 1.0F ? selected : lens.magnification();
 		float width = 1.0F / (float) Math.sqrt(1.0F + 0.3F * Math.max(0.0F, power - 2.0F));
 		long now = System.nanoTime();
 		float dt = (now - capturedNanos) * 1.0E-9F;
@@ -172,11 +175,11 @@ public final class ScopeLens {
 		center.set(sightPoint);
 		eye.set(eyePosition);
 		radius = lensRadius;
-		magnification = lensMagnification;
-		depth = Math.max(lensDepth, MIN_DEPTH);
-		apertureRadius = lensApertureRadius;
-		apertureDepth = lensApertureDepth;
-		distortion = lensDistortion;
+		magnification = lens.magnification();
+		depth = Math.max(lens.depth() * px, MIN_DEPTH);
+		apertureRadius = lens.apertureRadius() * px;
+		apertureDepth = lens.apertureDepth() * px;
+		distortion = lens.distortion();
 		reticle = shape;
 		// 조준선의 크기는 조준면에서 잰 값이다. 렌즈는 그보다 멀리 있으므로 같은 겉보기 크기가 되게 그만큼 키운다
 		float behind = eyePosition.z() - sightPoint.z();
@@ -193,6 +196,7 @@ public final class ScopeLens {
 			PartRefs.Reticle shape, float shapeScale, float alpha, PartRefs.Window window) {
 		captured = true;
 		plain = true;
+		extendToRim = false;
 		plainAlpha = alpha;
 		float px = 1.0F / 16.0F;
 		plainWindow[0] = window == null ? 0.0F : window.halfWidth() * px;
@@ -370,7 +374,7 @@ public final class ScopeLens {
 							reticle == null ? 0.0F : reticle.color().z(), mark(22))
 					.putVec4(reticle == null ? 1.0F : reticle.litColor().x(), reticle == null ? 0.0F : reticle.litColor().y(),
 							reticle == null ? 0.0F : reticle.litColor().z(), plainFlag)
-					.putVec4(blur / target.width, blur / target.height, plain ? 1.0F : 1.0F / eyeBox, 0.0F));
+					.putVec4(blur / target.width, blur / target.height, plain ? 1.0F : 1.0F / eyeBox, extendToRim ? 1.0F : 0.0F));
 			// (ViewportDepth 는 조준선에 쓴다: 좌우 눈금의 간격·높이, 위쪽 눈금 끝, 세로선 시작 자리)
 			pass.setUniform("LensUniforms", data);
 			pass.draw(6, 1, 0, 0);

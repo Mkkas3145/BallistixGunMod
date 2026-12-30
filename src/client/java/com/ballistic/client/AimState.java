@@ -173,6 +173,14 @@ public final class AimState {
 		return (float) Math.toDegrees(2.0 * Math.atan(halfTan / worldZoom));
 	}
 
+	/** 가변 스코프의 1초점면 조준선은 최대 배율에서 원본 크기다.
+	 * 투영 행렬의 세로 배율은 1/tan(FOV/2)이므로 줌 전환 중에도 화면의 표적과 같은 비율로 변한다. */
+	public static float reticleScale(PartRefs.Lens lens, float projectionY) {
+		if (!lens.variable()) return 1.0F;
+		double power = SCOPE_HALF_TAN * Math.abs(projectionY);
+		return (float) (Math.clamp(power, lens.minMagnification(), lens.magnification()) / lens.magnification());
+	}
+
 	/** 지금의 조준기 배율 (가변 배율이면 휠로 고른 값). 배율이 없는 조준기는 0. */
 	public static float scopeMagnification() {
 		return magnification;
