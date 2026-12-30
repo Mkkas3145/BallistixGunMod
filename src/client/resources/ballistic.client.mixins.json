@@ -8,7 +8,6 @@
 		"FirstPersonHandsAndItemsRendererMixin",
 		"FirstPersonHandsAndItemsMixin",
 		"GameRendererMixin",
-		"HighlandFogMixin",
 		"HudMixin",
 		"HumanoidModelMixin",
 		"IrisBlockMaterialMixin",
