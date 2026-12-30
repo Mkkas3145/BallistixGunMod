@@ -130,6 +130,8 @@ public final class GunFire {
 			Flamethrower.spray(player, now);
 			return;
 		}
+		BarrelHeat.fire(gun, stats, now);
+		com.ballistic.world.CrowFlocks.noise(level, player.getEyePosition(), com.ballistic.item.GunItem.suppressed(gun) ? 16 : 66);
 		Volley volley = VOLLEYS.computeIfAbsent(player, p -> new Volley());
 		volley.tick = now;
 		volley.count = 1;

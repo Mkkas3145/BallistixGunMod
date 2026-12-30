@@ -124,6 +124,14 @@ public final class ScopeLens {
 
 	/** 셰이더 모드(Iris)가 셰이더팩을 쓰는 중인가. 모드가 없으면 false. */
 	public static boolean shaderPack() {
+		return irisFlag("isShaderPackInUse");
+	}
+
+	static boolean shadowPass() {
+		return irisFlag("isRenderingShadowPass");
+	}
+
+	private static boolean irisFlag(String method) {
 		if (irisPresent == null) {
 			irisPresent = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("iris");
 		}
@@ -133,7 +141,7 @@ public final class ScopeLens {
 		try {
 			Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
 			Object instance = api.getMethod("getInstance").invoke(null);
-			return (Boolean) api.getMethod("isShaderPackInUse").invoke(instance);
+			return (Boolean) api.getMethod(method).invoke(instance);
 		} catch (ReflectiveOperationException | RuntimeException e) {
 			irisPresent = false;
 			return false;

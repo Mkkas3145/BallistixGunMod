@@ -31,6 +31,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -156,7 +157,80 @@ public final class WindowImpact {
 		return !DamagedPane.remnant(state) && DamagedPane.axis(state)==axis && state.getFluidState().isEmpty();
 	}
 
+	// Called only after movement has actually stopped against a block face. The
+	// projectile's normal speed, not its tangential rolling speed, breaks glass.
+	static boolean thrown(ServerPlayer player, Vec3 contact, Direction face, Vec3 velocity) {
+		var level=player.level();
+		BlockPos pos=BlockPos.containing(contact);
+		BlockState state=level.getBlockState(pos);
+		if (!DamagedPane.window(state) || !state.getFluidState().isEmpty()) return false;
+		int axis=DamagedPane.axis(state);
+		if (axis>=0 && face.getAxis()!=(axis==0?Direction.Axis.Z:Direction.Axis.X)) return false;
+		double speed=Math.abs(face.getAxis()==Direction.Axis.Z?velocity.z:velocity.x);
+		Vec3 pt=switch (axis) {
+			case 0 -> new Vec3(contact.x,contact.y,pos.getZ()+.5);
+			case 1 -> new Vec3(pos.getX()+.5,contact.y,contact.z);
+			default -> contact; // Corner and isolated panes use the same whole-block break as bullets.
+		};
+		var hit=new BlockHitResult(pt,face,pos,false);
+		return strike(player,hit,true,velocity,.42+Math.min(.35,speed*.36),false);
+	}
+
+	private record Shock(BlockHitResult hit,double radius) {}
+
+	// Resolve visibility against the intact scene first. Breaking the near sheet
+	// must not expose another window to the same blast later in the scan.
+	static void blast(ServerPlayer player,Vec3 origin,double range) {
+		var level=player.level();
+		int reach=(int)Math.ceil(range);
+		BlockPos center=BlockPos.containing(origin);
+		var hits=new ArrayList<Shock>();
+		for (BlockPos cursor:BlockPos.betweenClosed(center.offset(-reach,-reach,-reach),center.offset(reach,reach,reach))) {
+			if (cursor.distSqr(center)>(range+1)*(range+1) || !level.hasChunkAt(cursor)) continue;
+			var state=level.getBlockState(cursor);
+			if (!DamagedPane.window(state) || !state.getFluidState().isEmpty()) continue;
+			int axis=DamagedPane.axis(state);
+			var pos=cursor.immutable();
+			PaneFracture sheet=level.getBlockEntity(pos) instanceof PaneData pane?pane.fracture():
+					DamagedPane.remnant(state)?PaneFracture.remnant(pos,axis):null;
+			for (double[] sample:BLAST_SAMPLES) {
+				double u=sample[0],v=sample[1];
+				if (sheet!=null && !sheet.contains(u,v)) continue;
+				Vec3 pt=Vec3.atBottomCenterOf(pos).add(axis==0?u-.5:0,v,axis==1?u-.5:0);
+				Vec3 delta=pt.subtract(origin);
+				double distance=delta.length();
+				if (distance>=range || distance<1e-5) continue;
+				var hit=trace(level,origin,pt.add(delta.scale(.02/distance)),null,null);
+				if (hit.getType()!=HitResult.Type.BLOCK || !hit.getBlockPos().equals(pos) || !paneHit(level,hit)) continue;
+				hits.add(new Shock(hit,.32+.83*(1-distance/range)));
+				break;
+			}
+		}
+		var audible=new ArrayList<Vec3>();
+		for (var shock:hits) {
+			Vec3 pt=shock.hit.getLocation();
+			if (!strike(player,shock.hit,true,pt.subtract(origin),shock.radius,true)) continue;
+			// Several adjacent sections can shatter at once. Localize one crack per cluster.
+			if (audible.stream().noneMatch(p->p.distanceToSqr(pt)<9)) {
+				sound(level,pt,true);
+				audible.add(pt);
+			}
+		}
+	}
+
+	private static final double[][] BLAST_SAMPLES={
+			{.5,.5},{.23,.23},{.77,.77},{.23,.77},{.77,.23},{.5,.14},{.5,.86}
+	};
+
 	static boolean breakAt(ServerPlayer player,BlockHitResult hit,boolean smash,Vec3 direction) {
+		boolean heavy=smash && player.getMainHandItem().getItem() instanceof BatItem bat
+				&& (bat.timing==BatItem.Timing.SLEDGEHAMMER || bat.timing==BatItem.Timing.FIRE_AXE);
+		double radius=heavy?.735:smash?.56:Math.clamp(.135+direction.length()*.00019,.17,.30);
+		return strike(player,hit,smash,direction,radius,false);
+	}
+
+	private static boolean strike(ServerPlayer player,BlockHitResult hit,boolean smash,Vec3 direction,
+			double radius,boolean blast) {
 		BlockPos pos=hit.getBlockPos();
 		ServerLevel level=player.level();
 		if (!allowed(player,pos) || !paneHit(level,hit)) return false;
@@ -169,14 +243,11 @@ public final class WindowImpact {
 			if(!level.setBlock(pos,state.getFluidState().createLegacyBlock(),Block.UPDATE_ALL)) return false;
 			removed=1;
 		} else {
-			boolean heavy=smash && player.getMainHandItem().getItem() instanceof BatItem bat
-					&& (bat.timing==BatItem.Timing.SLEDGEHAMMER || bat.timing==BatItem.Timing.FIRE_AXE);
-			double radius=heavy?.735:smash?.56:Math.clamp(.135+direction.length()*.00019,.17,.30);
 			double u=DamagedPane.across(axis,pos,pt),v=pt.y-pos.getY();
 			int seed=level.getRandom().nextInt(8192);
 			// Uprights stop a fracture. Vertical sections share a single continuous sheet.
-			int low=!DamagedPane.remnant(state) && connected(player,pos.below(),axis)?-1:0;
-			int high=!DamagedPane.remnant(state) && connected(player,pos.above(),axis)?1:0;
+			int low=!blast && !DamagedPane.remnant(state) && connected(player,pos.below(),axis)?-1:0;
+			int high=!blast && !DamagedPane.remnant(state) && connected(player,pos.above(),axis)?1:0;
 			PaneFracture[] sections=new PaneFracture[high-low+1];
 			for(int i=0;i<sections.length;i++) {
 				BlockPos at=pos.above(low+i);
@@ -205,9 +276,13 @@ public final class WindowImpact {
 		}
 		if(removed<=0) return false;
 		float size=smash?.179f:.133f;
-		GlassChip.shed(level,pt,direction.normalize(),Math.min(18,9+(int)(removed*8)),size);
+		GlassChip.shed(level,pt,direction.normalize(),blast?2+(int)(removed*4):Math.min(18,9+(int)(removed*8)),size);
+		if (!blast) sound(level,pt,smash);
+		return true;
+	}
+
+	private static void sound(ServerLevel level,Vec3 pt,boolean smash) {
 		level.playSound(null,pt.x,pt.y,pt.z,SoundEvents.GLASS.breakSound().orElseThrow().value(),
 				SoundSource.BLOCKS,smash?1f:.55f,smash?.91f:1.33f);
-		return true;
 	}
 }

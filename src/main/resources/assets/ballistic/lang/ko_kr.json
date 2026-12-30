@@ -1,4 +1,8 @@
 {
+	"subtitles.ballistic.crow.wings": "까마귀 떼가 날아오름",
+	"subtitles.ballistic.crow.caw": "까마귀가 욺",
+	"ballistic.bot.combat_required": "스폰 보호 구역이나 관전 모드에서는 사격 봇을 소환할 수 없습니다.",
+	"ballistic.bot.no_space": "앞쪽 5~15블록에 봇이 설 수 있는 빈 공간이 필요합니다.",
 	"block.ballistic.sidewalk": "보도블록",
 	"block.ballistic.warning_tile": "점자블록",
 	"block.ballistic.manhole": "맨홀 뚜껑",

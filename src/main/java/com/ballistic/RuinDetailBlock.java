@@ -81,6 +81,9 @@ public final class RuinDetailBlock extends Block {
 	@Override protected VoxelShape getCollisionShape(BlockState state,BlockGetter level,BlockPos pos,CollisionContext context) {
 		return switch (state.getValue(KIND)) {
 			case FENCE, CART, MAST, REBAR, SLAB, SPALL -> getShape(state,level,pos,context);
+			case BROKEN_PANE -> context instanceof net.minecraft.world.phys.shapes.EntityCollisionContext entity
+					&& entity.getEntity() instanceof com.ballistic.gun.Grenade
+					? PaneFracture.remnant(pos,DamagedPane.axis(state)).shape() : Shapes.empty();
 			default -> Shapes.empty();
 		};
 	}

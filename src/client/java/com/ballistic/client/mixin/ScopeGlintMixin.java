@@ -20,7 +20,9 @@ abstract class ScopeGlintMixin {
 			"Lnet/minecraft/client/renderer/item/ItemStackRenderState;submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;III)V"))
 	private void ballistic$objective(ArmedEntityRenderState state, ItemStackRenderState model, ItemStack gun,
 			HumanoidArm arm, PoseStack pose, SubmitNodeCollector out, int light, CallbackInfo ci) {
-		if (state instanceof AvatarRenderState avatar && arm == state.mainArm)
+		if (state instanceof AvatarRenderState avatar && arm == state.mainArm) {
 			OpticalGlare.capture(avatar,model,gun,pose);
+			com.ballistic.client.render.BarrelEffects.capture(avatar,model,gun,pose);
+		}
 	}
 }

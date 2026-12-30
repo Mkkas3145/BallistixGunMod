@@ -6,6 +6,7 @@ import com.ballistic.client.mixin.LayerRenderStateAccessor;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.Set;
 
 import net.minecraft.client.resources.model.cuboid.ItemTransform;
@@ -114,6 +115,20 @@ public final class GunParts {
 	private static Vector3f offsetOf(Identifier partId, GunRefs refs) {
 		PartRefs part = partId == null ? null : PartRefs.get(partId).orElse(null);
 		return part == null ? null : refs.partOffset(part);
+	}
+
+	private static final Map<ItemQuads,Float> fronts = new WeakHashMap<>();
+
+	static float frontZ(Identifier part) {
+		float z = Float.POSITIVE_INFINITY;
+		for (var layer : quadsOf(part)) z = Math.min(z, fronts.computeIfAbsent(layer, GunParts::front));
+		return z;
+	}
+
+	private static float front(ItemQuads layer) {
+		float z = Float.POSITIVE_INFINITY;
+		for (var quad : layer.all()) for (int i=0;i<4;i++) z = Math.min(z,quad.position(i).z());
+		return z;
 	}
 
 	static Set<ItemQuads> quadsOf(Identifier partId) {

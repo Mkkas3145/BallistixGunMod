@@ -53,6 +53,7 @@ public final class BulletFlight {
 		final int shotId;
 		final Vec3 origin;
 		boolean shown;
+		boolean passedListener;
 		Vec3 previous;
 		double previousTravelled;
 		long lastNanos;
@@ -179,9 +180,9 @@ public final class BulletFlight {
 			GrenadeEffects.bullet(flying.previous,bullet.position);
 			if (mine && windows!=bullet.windows && ClientPlayNetworking.canSend(WindowPayload.TYPE))
 				ClientPlayNetworking.send(new WindowPayload(false,flying.shotId,(int)Math.round(bullet.seconds/Ballistics.STEP)));
-			if (!mine && !bullet.spent || !mine && impact != null) {
-				// 남의 탄이 지나간 토막: 내 머리 가까이였으면 스치는 소리
-				BulletPass.onShot(minecraft, flying.shooterId, flying.previous, bullet.position);
+			// 내 몸에 닿은 탄의 충격은 서버의 피격 확인으로만 낸다.
+			if (!mine && !flying.passedListener && (!bullet.spent || impact != null && impact.entity() != player)) {
+				flying.passedListener = BulletPass.onShot(minecraft, flying.shooterId, flying.previous, bullet.position, speed);
 			}
 			if (impact != null) {
 				flying.stoppedNanos = now;

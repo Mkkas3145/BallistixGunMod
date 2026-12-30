@@ -1,4 +1,7 @@
 {
+	"crow.wings": {"subtitle": "subtitles.ballistic.crow.wings", "sounds": [{"name": "ballistic:world/crows/wings", "attenuation_distance": 48}]},
+	"crow.caw": {"subtitle": "subtitles.ballistic.crow.caw", "sounds": [{"name": "ballistic:world/crows/caw", "attenuation_distance": 100}]},
+	"crow.reply": {"subtitle": "subtitles.ballistic.crow.caw", "sounds": [{"name": "ballistic:world/crows/reply", "attenuation_distance": 100}]},
 	"grenade.prepare_local": {"sounds": ["ballistic:grenade/prepare_stereo"]},
 	"grenade.prepare": {"sounds": [{"name": "ballistic:grenade/prepare", "attenuation_distance": 12}]},
 	"grenade.pin_local": {"sounds": ["ballistic:grenade/pin_stereo"]},

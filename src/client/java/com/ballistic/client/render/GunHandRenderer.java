@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
@@ -264,7 +265,8 @@ public final class GunHandRenderer {
 
 	/** poseStack 은 아이템을 그리기 직전 상태(팔 위치·스윙 변환까지 적용된 상태)여야 한다. */
 	public static void submit(PoseStack poseStack, SubmitNodeCollector collector, int lightCoords,
-			AvatarRenderState avatar, HumanoidArm mainArm, GunRefs refs, GunRefs.Hand leftRest) {
+			AvatarRenderState avatar, HumanoidArm mainArm, GunRefs refs, ItemStack gun) {
+		GunRefs.Hand leftRest = refs.leftHand(gun);
 		AvatarRenderer<?> renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(avatar);
 		Identifier skin = avatar.skin.body().texturePath();
 		boolean leftHanded = mainArm == HumanoidArm.LEFT;
@@ -284,6 +286,7 @@ public final class GunHandRenderer {
 		// 화면에 그려진 총구의 자리 (눈 기준). 화염 방사기의 불줄기가 여기서 나간다
 		if (refs.anim() != null) {
 			if (FireControl.awaitingMuzzle()) launchAtMuzzle(poseStack.last().pose(), refs);
+			BarrelEffects.hand(gun, refs, poseStack.last().pose());
 			FlameStream.handNozzle(new Matrix4f(handStart).invert().mul(poseStack.last().pose())
 					.transformPosition(new Vector3f(refs.anim().muzzle()).mul(PX)));
 		}

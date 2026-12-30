@@ -5,6 +5,7 @@ import com.ballistic.ModSounds;
 import com.ballistic.item.GrenadeItem.Kind;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -31,6 +32,7 @@ import java.util.function.Consumer;
 
 /** Dedicated, tracked projectile. Velocity is in blocks per tick. */
 public final class Grenade extends Entity {
+	private static final double GLASS_SPEED=.18;
 	private static final ResourceKey<EntityType<?>> KEY=ResourceKey.create(Registries.ENTITY_TYPE,Ballistic.id("grenade"));
 	public static final EntityType<Grenade> TYPE=Registry.register(BuiltInRegistries.ENTITY_TYPE,KEY,
 			EntityType.Builder.<Grenade>of(Grenade::new,MobCategory.MISC).sized(.16f,.16f)
@@ -128,6 +130,17 @@ public final class Grenade extends Entity {
 	private void burst(ServerLevel server) {
 		setDeltaMovement(Vec3.ZERO);
 		entityData.set(BURST,server.getGameTime());
+		com.ballistic.world.CrowFlocks.noise(server, position(), switch (kind()) {
+			case FRAG -> 112;
+			case FLASH -> 80;
+			case SMOKE -> 34;
+			case MOLOTOV -> 24;
+		});
+		// Apply the pressure wave before evaluating fragment cover and flash visibility.
+		if (kind()==Kind.FRAG || kind()==Kind.FLASH) {
+			var thrower=windowOwner(server);
+			if (thrower!=null) WindowImpact.blast(thrower,getBoundingBox().getCenter(),kind()==Kind.FRAG?5.5:2.5);
+		}
 		switch (kind()) {
 			case FRAG -> {
 				var event=new BlastPayload(getBoundingBox().getCenter());
@@ -144,6 +157,25 @@ public final class Grenade extends Entity {
 			case FLASH -> server.playSound(null,getX(),getY(),getZ(),ModSounds.GRENADE_FLASH,SoundSource.PLAYERS,1,1);
 			case SMOKE -> server.playSound(null,getX(),getY(),getZ(),ModSounds.GRENADE_HISS,SoundSource.PLAYERS,1,1);
 		}
+	}
+
+	private ServerPlayer windowOwner(ServerLevel server) {
+		if (owner==null || com.ballistic.world.SpawnZone.contains(server)) return null;
+		return server.getEntity(owner) instanceof ServerPlayer player ? player : null;
+	}
+
+	private boolean breakWindow(Vec3 step,Vec3 moved,Vec3 velocity) {
+		boolean x=Math.abs(velocity.x)>=GLASS_SPEED && blocked(step.x,moved.x)!=0;
+		boolean z=Math.abs(velocity.z)>=GLASS_SPEED && blocked(step.z,moved.z)!=0;
+		if (!x && !z) return false;
+		var player=windowOwner((ServerLevel)level());
+		if (player==null) return false;
+		var box=getBoundingBox();
+		Vec3 center=box.getCenter();
+		if (x && WindowImpact.thrown(player,center.add(Math.copySign(box.getXsize()*.5+.001,step.x),0,0),
+				step.x>0?Direction.WEST:Direction.EAST,velocity)) return true;
+		return z && WindowImpact.thrown(player,center.add(0,0,Math.copySign(box.getZsize()*.5+.001,step.z)),
+				step.z>0?Direction.NORTH:Direction.SOUTH,velocity);
 	}
 
 	private void integrate() {
@@ -172,6 +204,13 @@ public final class Grenade extends Entity {
 			}
 			move(MoverType.SELF,step);
 			Vec3 moved=position().subtract(before);
+			if (breakWindow(step,moved,v)) {
+				// Re-test only the blocked part against the new hole. The remaining
+				// frame, bodies and walls still take part in normal contact resolution.
+				v=v.scale(.76);
+				move(MoverType.SELF,step.subtract(moved));
+				moved=position().subtract(before);
+			}
 			double nx=blocked(wanted.x,moved.x), ny=blocked(wanted.y,moved.y), nz=blocked(wanted.z,moved.z);
 			if (nx!=0 || ny!=0 || nz!=0) {
 				if (kind()==Kind.MOLOTOV) {

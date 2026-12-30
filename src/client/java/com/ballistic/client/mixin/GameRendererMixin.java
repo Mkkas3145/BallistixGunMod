@@ -1,6 +1,7 @@
 package com.ballistic.client.mixin;
 
 import com.ballistic.client.AimState;
+import com.ballistic.client.render.BarrelEffects;
 import com.ballistic.client.render.BloodMist;
 import com.ballistic.client.render.GunRefs;
 import com.ballistic.client.render.MuzzleLight;
@@ -24,12 +25,15 @@ public class GameRendererMixin {
 	@Inject(method = "renderLevel", at = @At("HEAD"))
 	private void ballistic$beginOpticalGlare(CallbackInfo ci) {
 		com.ballistic.client.render.OpticalGlare.begin();
+		BarrelEffects.begin();
 	}
 
 	/** 손을 그리지 않는 프레임에도 발사 입력을 잃지 않는다. */
 	@Inject(method = "renderLevel", at = @At("RETURN"))
 	private void ballistic$finishShots(CallbackInfo ci) {
 		com.ballistic.client.FireControl.finishShots(null, null);
+		BarrelEffects.finish();
+		com.ballistic.client.render.Suppression.render();
 		com.ballistic.client.render.FlashExposure.refocus();
 		com.ballistic.client.render.GunHandRenderer.shotView(null);
 	}
@@ -46,6 +50,7 @@ public class GameRendererMixin {
 		// 불빛을 먼저: 안개는 자기 자리의 밝기로 따로 그려진다
 		MuzzleLight.render(camera, viewProjection);
 		com.ballistic.client.render.OpticalGlare.render(camera, viewProjection);
+		BarrelEffects.world(camera, viewProjection);
 		BloodMist.render(camera, viewProjection);
 		com.ballistic.client.render.FlameStream.render(camera, viewProjection);
 		com.ballistic.client.render.GrenadeEffects.render(camera,viewProjection);

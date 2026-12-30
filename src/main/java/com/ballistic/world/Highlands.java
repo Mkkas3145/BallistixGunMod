@@ -35,7 +35,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import java.util.Set;
 
 public final class Highlands {
-	private static final ResourceKey<Level> WORLD = ResourceKey.create(Registries.DIMENSION, Ballistic.id("highlands"));
+	static final ResourceKey<Level> WORLD = ResourceKey.create(Registries.DIMENSION, Ballistic.id("highlands"));
 	private static final AttachmentType<GlobalPos> RETURN = AttachmentRegistry.createPersistent(
 			Ballistic.id("highlands_return"), GlobalPos.CODEC);
 
@@ -68,6 +68,7 @@ public final class Highlands {
 
 	public static void init() {
 		SpawnZone.init();
+		CrowFlocks.init();
 		ServerChunkEvents.CHUNK_LOAD.register(Highlands::clearStoredLight);
 		ServerChunkEvents.CHUNK_LOAD.register((level,chunk,generated) -> {
 			if (!generated && level.dimension().equals(WORLD)) {
@@ -81,6 +82,7 @@ public final class Highlands {
 		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) ->
 				dispatcher.register(Commands.literal("ballistic")
 						.requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+						.then(Commands.literal("bot").executes(ctx -> com.ballistic.gun.ShootingBot.summon(ctx.getSource())))
 						.then(Commands.literal("spawn").executes(ctx -> SpawnZone.enter(ctx.getSource())))
 						.then(Commands.literal("highlands")
 								.executes(ctx -> travel(ctx.getSource(), false, 0, false))

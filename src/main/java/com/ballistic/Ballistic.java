@@ -28,6 +28,7 @@ public class Ballistic implements ModInitializer {
 		PaneData.init();
 		GlassChip.init();
 		com.ballistic.world.Highlands.init();
+		PayloadTypeRegistry.clientboundPlay().register(com.ballistic.world.FlockPayload.TYPE, com.ballistic.world.FlockPayload.CODEC);
 		com.ballistic.item.TransfusionItem.init();
 		ModSounds.init();
 		com.ballistic.gun.ThrowAction.init();

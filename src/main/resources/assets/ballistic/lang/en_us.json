@@ -1,4 +1,8 @@
 {
+	"subtitles.ballistic.crow.wings": "Flock takes flight",
+	"subtitles.ballistic.crow.caw": "Crow caws",
+	"ballistic.bot.combat_required": "Leave the protected spawn or spectator mode to summon a shooting bot.",
+	"ballistic.bot.no_space": "The bot needs a clear spot 5 to 15 blocks ahead.",
 	"block.ballistic.sidewalk": "Sidewalk Pavers",
 	"block.ballistic.warning_tile": "Tactile Paving",
 	"block.ballistic.manhole": "Manhole Cover",

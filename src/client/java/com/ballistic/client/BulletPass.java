@@ -1,6 +1,7 @@
 package com.ballistic.client;
 
 import com.ballistic.ModSounds;
+import com.ballistic.client.render.Suppression;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -21,47 +22,47 @@ public final class BulletPass {
 	/** 가장 가까이 스쳤을 때 / 가장 멀리 스쳤을 때의 크기. */
 	private static final float NEAR_VOLUME = 0.90F;
 	private static final float FAR_VOLUME = 0.22F;
-	/** 탄이 이만큼 내 몸 가까이에서 멈췄으면 나를 맞힌 것으로 본다 (블록). */
-	private static final double HIT_MARGIN = 0.35;
-
 	private static int previous = -1;
 
 	private BulletPass() {
 	}
 
-	public static void onShot(Minecraft minecraft, int shooterId, Vec3 from, Vec3 to) {
+	public static boolean onShot(Minecraft minecraft, int shooterId, Vec3 from, Vec3 to, double speed) {
 		LocalPlayer player = minecraft.player;
 		if (player == null || minecraft.level == null || player.getId() == shooterId || !player.isAlive() || player.isSpectator()) {
-			return;
+			return false;
 		}
 		Vec3 travel = to.subtract(from);
 		double lengthSquared = travel.lengthSqr();
-		if (lengthSquared < 1.0E-8 || player.getBoundingBox().inflate(HIT_MARGIN).contains(to)) {
-			return;
+		if (lengthSquared < 1.0E-8) {
+			return false;
 		}
 		Vec3 eye = player.getEyePosition();
 		double along = eye.subtract(from).dot(travel) / lengthSquared;
 		if (along < 0.0 || along > 1.0) {
-			return;         // 탄이 내 옆을 지나가지 않았다 (나보다 앞에서 멈췄거나, 내 뒤에서 쐈다)
+			return false;         // 탄이 내 옆을 지나가지 않았다 (나보다 앞에서 멈췄거나, 내 뒤에서 쐈다)
 		}
 		Vec3 closest = from.add(travel.scale(along));
 		double distanceSquared = eye.distanceToSqr(closest);
 		if (distanceSquared > RADIUS * RADIUS) {
-			return;
+			return false;
 		}
 		// 벽 너머로 지나간 탄은 들리지 않는다
 		if (minecraft.level.clip(new ClipContext(eye, closest, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player))
 				.getType() != HitResult.Type.MISS) {
-			return;
+			return false;
 		}
+		float fraction = (float) (Math.sqrt(distanceSquared) / RADIUS);
+		// 충돌 판정은 BulletFlight가 이미 마쳤다. 산탄 여러 알이 겹쳐도 통과음은 한 번만 낸다.
+		if (!Suppression.pass(player, closest.subtract(eye), fraction, speed)) return true;
 		int count = ModSounds.BULLET_PASS.length;
 		int sample = player.getRandom().nextInt(previous < 0 ? count : count - 1);
 		if (previous >= 0 && sample >= previous) {
 			sample++;
 		}
 		previous = sample;
-		float fraction = (float) (Math.sqrt(distanceSquared) / RADIUS);
 		minecraft.level.playLocalSound(closest.x, closest.y, closest.z, ModSounds.BULLET_PASS[sample], SoundSource.PLAYERS,
 				Mth.lerp(fraction, NEAR_VOLUME, FAR_VOLUME), 1.0F, false);
+		return true;
 	}
 }

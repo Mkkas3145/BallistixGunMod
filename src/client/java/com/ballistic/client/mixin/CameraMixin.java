@@ -8,7 +8,10 @@ import com.ballistic.client.render.InspectAnim;
 import com.ballistic.client.render.ReloadAnim;
 import com.ballistic.client.render.SwapAnim;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.ballistic.client.render.Suppression;
 import net.minecraft.client.Camera;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.Minecraft;
 import org.joml.Quaternionf;
 import org.spongepowered.asm.mixin.Final;
@@ -22,6 +25,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Camera.class)
 public class CameraMixin {
+	// Only remove the camera tilt. The hurt sound, damage flash and death camera stay vanilla.
+	@Inject(method = "extractRenderState", at = @At("RETURN"))
+	private void ballistic$bulletTilt(CameraRenderState state, DeltaTracker delta, CallbackInfo ci) {
+		var entity = ((Camera) (Object) this).entity();
+		if (state.isFirstPerson && entity == Minecraft.getInstance().player
+				&& entity instanceof Suppression.HurtSource damage && damage.ballistic$bulletHit()) {
+			state.entityRenderState.hurtTime = -1;
+		}
+	}
+
 	@Shadow
 	@Final
 	private Quaternionf rotation;
@@ -47,6 +60,7 @@ public class CameraMixin {
 		float[] reload = ReloadAnim.cameraShake();
 		float[] blast = com.ballistic.client.render.GrenadeEffects.shake();
 		float[] punch = FireControl.viewPunch();
+		float[] flinch = Suppression.shake(mc);
 		float[] swap = SwapAnim.cameraShake();
 		float[] medical = com.ballistic.client.render.MedicalAnim.cameraShake();
 		float[] bat = com.ballistic.client.render.BatAnim.cameraShake();
@@ -55,12 +69,12 @@ public class CameraMixin {
 		float[] inspect = InspectAnim.cameraShake();
 		float[] aim = AimAnim.cameraShake();
 		float[] mode = com.ballistic.client.render.FireModeAnim.cameraShake();
-		if (blast == null && reload == null && punch == null && swap == null && inspect == null && aim == null && mode == null && action == null) {
+		if (flinch == null && blast == null && reload == null && punch == null && swap == null && inspect == null && aim == null && mode == null && action == null) {
 			CameraShake.set(null);
 			return null;
 		}
 		for (int i = 0; i < 3; i++) {
-			ballistic$combined[i] = (blast == null ? 0 : blast[i]) + (reload == null ? 0.0F : reload[i]) + (punch == null ? 0.0F : punch[i])
+			ballistic$combined[i] = (flinch == null ? 0 : flinch[i]) + (blast == null ? 0 : blast[i]) + (reload == null ? 0.0F : reload[i]) + (punch == null ? 0.0F : punch[i])
 					+ (swap == null ? 0.0F : swap[i]) + (inspect == null ? 0.0F : inspect[i]) + (aim == null ? 0.0F : aim[i])
 					+ (mode == null ? 0.0F : mode[i]) + (action == null ? 0.0F : action[i]);
 		}

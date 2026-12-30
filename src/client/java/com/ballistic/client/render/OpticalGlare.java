@@ -13,7 +13,6 @@ import com.mojang.renderpearl.api.pipeline.*;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.WeakHashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -23,7 +22,6 @@ import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.client.resources.model.geometry.ItemQuads;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
@@ -48,7 +46,6 @@ public final class OpticalGlare {
 	private static DynamicGpuDataStorageMapped<DynamicGpuData> uniforms;
 	private record Source(Vec3 position, float radius, float power, boolean muzzle) {}
 	private static final Map<Integer,Source> lenses = new HashMap<>();
-	private static final Map<ItemQuads,Float> fronts = new WeakHashMap<>();
 	private static final ArrayList<Pulse> flashes = new ArrayList<>();
 	private static ClientLevel world;
 	private static final class Pulse {
@@ -71,7 +68,6 @@ public final class OpticalGlare {
 	private static void reset(ClientLevel level) {
 		flashes.clear();
 		lenses.clear();
-		fronts.clear();
 		world = level;
 	}
 
@@ -85,12 +81,6 @@ public final class OpticalGlare {
 		if (!level.hasChunkAt(BlockPos.containing(origin))) return;
 		if (world != level) reset(level);
 		flashes.add(new Pulse(origin,velocity));
-	}
-
-	private static float front(ItemQuads layer) {
-		float z = Float.POSITIVE_INFINITY;
-		for (var quad : layer.all()) for (int i=0;i<4;i++) z = Math.min(z,quad.position(i).z());
-		return z;
 	}
 
 	// Work in the same frame and hand transform as the third-person attachment.
@@ -113,9 +103,7 @@ public final class OpticalGlare {
 		double offset = Math.max(0,1-cosine)/(1-Math.cos(cone));
 		if (offset >= 1) return;
 
-		float z = Float.POSITIVE_INFINITY;
-		for (var layer : GunParts.quadsOf(refs.alias(gun.get(ModComponents.SIGHT))))
-			z = Math.min(z,fronts.computeIfAbsent(layer,OpticalGlare::front));
+		float z = GunParts.frontZ(refs.alias(gun.get(ModComponents.SIGHT)));
 		var layers = (ItemStackRenderStateAccessor)model;
 		if (!Float.isFinite(z) || layers.ballistic$activeLayerCount()==0) return;
 		var display = ((LayerRenderStateAccessor)layers.ballistic$layers()[0]).ballistic$itemTransform();

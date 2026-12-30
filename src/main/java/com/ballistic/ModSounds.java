@@ -5,6 +5,10 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.sounds.SoundEvent;
 
 public final class ModSounds {
+	public static final SoundEvent CROW_WINGS = register("crow.wings", 48);
+	public static final SoundEvent CROW_CAW = register("crow.caw", 100);
+	public static final SoundEvent CROW_REPLY = register("crow.reply", 100);
+
 	/** 총성이 들리는 거리 (블록). */
 	private static final float GUNSHOT_RANGE = 96.0F;
 	/** 화염 방사기의 불길 소리가 들리는 거리 (블록). */

@@ -87,7 +87,7 @@ public class FirstPersonHandsAndItemsRendererMixin {
 			GunHandRenderer.applyPose(poseStack, refs, refs.aim(itemStack), avatar.mainArm == HumanoidArm.LEFT, AimState.progress(partialTicks),
 					SprintState.progress(partialTicks), SprintState.stride(partialTicks), inverseArmHeight);
 			GunHandRenderer.submit(poseStack, submitNodeCollector, lightCoords, avatar, avatar.mainArm, refs,
-					refs.leftHand(itemStack));
+					itemStack);
 		}
 	}
 

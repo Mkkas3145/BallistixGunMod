@@ -5,6 +5,7 @@ import com.ballistic.client.impact.BloodEffects;
 import com.ballistic.gun.BloodPayload;
 import com.ballistic.client.render.BloodMist;
 import com.ballistic.client.render.MuzzleLight;
+import com.ballistic.client.render.Suppression;
 import com.ballistic.gun.TracerPayload;
 import com.ballistic.gun.BlastPayload;
 import net.fabricmc.api.ClientModInitializer;
@@ -33,6 +34,7 @@ public class BallisticClient implements ClientModInitializer {
 		com.ballistic.client.render.RoofPanelModel.init();
 		com.ballistic.client.render.MaterialBlendModel.init();
 		ClientTickEvents.END_CLIENT_TICK.register(com.ballistic.client.render.HighlandAir::tick);
+		com.ballistic.client.render.CrowScene.init();
 		ClientTickEvents.END_CLIENT_TICK.register(AimState::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(BatSwing::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(com.ballistic.client.sound.MedicalSounds::tick);
@@ -52,6 +54,8 @@ public class BallisticClient implements ClientModInitializer {
 		FireModeState.init();
 		BloodMist.init();
 		MuzzleLight.init();
+		Suppression.init();
+		com.ballistic.client.render.BarrelEffects.init();
 		com.ballistic.client.render.OpticalGlare.init();
 		com.ballistic.client.render.GrenadeEffects.init();
 		com.ballistic.client.render.FlameStream.init();
@@ -104,8 +108,9 @@ public class BallisticClient implements ClientModInitializer {
 				(payload, context) -> com.ballistic.client.render.ThirdPersonPose.onPose(payload));
 		ClientPlayNetworking.registerGlobalReceiver(BloodPayload.TYPE, (payload, context) -> {
 			if (context.client().level != null) {
-				BloodEffects.bulletHit(context.client().level, payload.hit(), payload.outward(), payload.seed(),
-						payload.targetId() == context.player().getId());
+				boolean local = payload.targetId() == context.player().getId();
+				if (local) Suppression.hit(context.player(), payload.outward());
+				BloodEffects.bulletHit(context.client().level, payload.hit(), payload.outward(), payload.seed(), local);
 			}
 		});
 		// 사격은 프레임마다 실제 시간으로 처리한다 (예광탄 그리기보다 먼저 등록)

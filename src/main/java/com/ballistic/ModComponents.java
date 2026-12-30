@@ -1,5 +1,6 @@
 package com.ballistic;
 
+import com.ballistic.gun.BarrelHeat;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -8,6 +9,10 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.ExtraCodecs;
 
 public final class ModComponents {
+	public static final DataComponentType<BarrelHeat> BARREL_HEAT = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+			Ballistic.id("barrel_heat"), DataComponentType.<BarrelHeat>builder()
+					.persistent(BarrelHeat.CODEC).networkSynchronized(BarrelHeat.STREAM_CODEC).build());
+
 	/** 총에 장전되어 있는 탄 수. */
 	public static final DataComponentType<Integer> AMMO = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
 			Ballistic.id("ammo"), DataComponentType.<Integer>builder()

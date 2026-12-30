@@ -16,6 +16,7 @@
 		"ItemStackRenderStateAccessor",
 		"LayerRenderStateAccessor",
 		"LocalPlayerMixin",
+		"LivingEntityMixin",
 		"MinecraftMixin",
 		"MouseHandlerMixin",
 		"ParticleEngineMixin",
