@@ -93,9 +93,9 @@ public final class MaterialBlendModel extends WrapperBlockStateModel {
 			var sprite = texture(baker, BuiltInRegistries.BLOCK.getKey(block).getPath());
 			map.put(block, new Finish(Kind.SURFACE, sprite, sprite, sprite, true));
 		}
-		// The enamel is a separate face. Road edges use the same finish as bare asphalt.
-		for (var painted : List.of(ModBlocks.ROAD_PAINT, ModBlocks.STRIPE_X, ModBlocks.STRIPE_Z))
-			map.put(painted, map.get(ModBlocks.ASPHALT));
+		// Road markings and manhole covers have separate faces inside an asphalt surround.
+		for (var road : List.of(ModBlocks.ROAD_PAINT, ModBlocks.STRIPE_X, ModBlocks.STRIPE_Z, ModBlocks.MANHOLE))
+			map.put(road, map.get(ModBlocks.ASPHALT));
 		map.put(ModBlocks.YELLOW_ROAD_PAINT, map.get(ModBlocks.SAFETY_YELLOW));
 		for (Block inset : List.of(ModBlocks.DEPOT_LIGHT,ModBlocks.RANGE_TARGET,ModBlocks.VENT_GRILLE)) {
 			var frame=texture(baker,BuiltInRegistries.BLOCK.getKey(inset).getPath());
@@ -218,6 +218,14 @@ public final class MaterialBlendModel extends WrapperBlockStateModel {
 		return hasMaterialFlag(flag);
 	}
 
+	private static boolean reachesEdge(QuadView quad, int axis) {
+		for (int i=0;i<4;i++) {
+			float v=quad.posByIndex(i,axis);
+			if (v<.001f || v>.999f) return true;
+		}
+		return false;
+	}
+
 	private boolean covered(BlockState state) {
 		var finish = finishes.get(state.getBlock());
 		return state.isSolidRender() || finish != null && finish.full;
@@ -265,16 +273,14 @@ public final class MaterialBlendModel extends WrapperBlockStateModel {
 		out.pushTransform(q -> {
 			Direction face = q.lightFace();
 			if (q.cullFace() != null && q.cullFace() != face) return true;
+			if (face==Direction.UP && state.is(ModBlocks.MANHOLE)) {
+				// Only asphalt strips reach the perimeter. Keep the cast iron clear of edge blends.
+				if (!reachesEdge(q,0) && !reachesEdge(q,2)) return true;
+			}
 			if (face==Direction.UP && (state.is(ModBlocks.ROAD_PAINT) || state.is(ModBlocks.STRIPE_X) || state.is(ModBlocks.STRIPE_Z))) {
 				boolean alongX=state.is(ModBlocks.STRIPE_X) || state.is(ModBlocks.ROAD_PAINT)
 						&& state.getValue(RoadPaintBlock.AXIS)==Direction.Axis.X;
-				int across=alongX?2:0;
-				boolean edge=false;
-				for (int i=0;i<4;i++) {
-					float v=q.posByIndex(i,across);
-					if (v<.001f || v>.999f) edge=true;
-				}
-				if (!edge) return true;
+				if (!reachesEdge(q,alongX?2:0)) return true;
 			}
 			for (Joint joint = joints[face.ordinal()]; joint != null; joint = joint.next)
 				joint.clip(q, face, strips);

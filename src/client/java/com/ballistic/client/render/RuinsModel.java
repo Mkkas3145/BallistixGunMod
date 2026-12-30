@@ -84,6 +84,7 @@ final class RuinsModel extends WrapperBlockStateModel {
 			types.put(ModBlocks.RIVER_GRAVEL, Surface.GRAVEL);
 			types.put(ModBlocks.CRACKED_ASPHALT, Surface.CRACK);
 			types.put(ModBlocks.ASPHALT, Surface.ROAD);
+			types.put(ModBlocks.MANHOLE, Surface.ROAD);
 			types.put(ModBlocks.ROAD_PAINT, Surface.ROAD);
 			types.put(ModBlocks.STRIPE_X, Surface.ROAD);
 			types.put(ModBlocks.STRIPE_Z, Surface.ROAD);

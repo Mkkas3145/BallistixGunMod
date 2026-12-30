@@ -1,4 +1,5 @@
 """Generate street furniture, shop fittings, surface tiles and their matching collision hulls."""
+from itertools import groupby
 from pathlib import Path
 import json, random, os
 from PIL import Image, ImageDraw, ImageFont
@@ -35,6 +36,32 @@ for axis in ['x','z']:
     write(models/(name+'.json'),model)
     write(assets/('blockstates/'+name+'.json'),{'variants':{'':{'model':'ballistic:block/street/'+name}}})
 
+def manhole_model(top):
+    # Partition the top at the cast rim, before grain is applied. Adjacent
+    # equal spans share one face. No coplanar overlay or second asphalt tile.
+    model=json.loads((models.parent/'road_paint.json').read_text())
+    model['elements']=model['elements'][:1]
+    model['textures'].pop('paint')
+    model['textures']['iron']='ballistic:block/street/manhole'
+    def strip(x0,y0,x1,y1,material):
+        if x0>=x1: return
+        u,v,s,t=[p*16/top.width for p in (x0,y0,x1,y1)]
+        model['elements'].append({'from':[u,0,v],'to':[s,16,t],
+            'faces':{'up':{'texture':'#'+material,'uv':[u,v,s,t],'cullface':'up'}}})
+    edge=top.getpixel((0,0))
+    def margin(y):
+        return next((x for x in range(top.width//2) if top.getpixel((x,y))!=edge),top.width//2)
+    for inset,rows in groupby(range(top.height),margin):
+        rows=list(rows)
+        start,end=rows[0],rows[-1]+1
+        if inset==top.width//2:
+            strip(0,start,top.width,end,'road')
+        else:
+            strip(0,start,inset,end,'road')
+            strip(inset,start,top.width-inset,end,'iron')
+            strip(top.width-inset,start,top.width,end,'road')
+    return model
+
 for name in ['sidewalk','warning_tile','manhole']:
     stone=name in ['sidewalk','warning_tile']
     im=Image.new('RGB',(64,64),'#565653' if stone else '#4b4947')
@@ -64,10 +91,11 @@ for name in ['sidewalk','warning_tile','manhole']:
                     draw.line((i-1,j+1,i+1,j-1),'#777369',2)
         for i in [13,46]: draw.rectangle((i,30,i+3,33),'#191a1b')
         draw.polygon([(26,35),(32,26),(38,35),(32,32)],fill='#8b8176')
+    model=manhole_model(im) if name=='manhole' else {'parent':'minecraft:block/cube_bottom_top','textures':{
+        'top':'ballistic:block/street/'+name,'side':'ballistic:block/building/fair_concrete',
+        'bottom':'ballistic:block/asphalt'}}
     paint(name,im,10)
-    write(models/(name+'.json'),{'parent':'minecraft:block/cube_bottom_top','textures':{
-        'top':'ballistic:block/street/'+name,'side':'ballistic:block/'+('building/fair_concrete' if stone else 'asphalt'),
-        'bottom':'ballistic:block/asphalt'}})
+    write(models/(name+'.json'),model)
     write(assets/('blockstates/'+name+'.json'),{'variants':{'':{'model':'ballistic:block/street/'+name}}})
 
 variants={}
