@@ -9,37 +9,52 @@ import net.minecraft.world.phys.Vec3;
 /** Camera-relative frame extracted at submit time. Local +Z points along the beak. */
 final class CrowModel {
 	private final Vec3 origin, right, up, forward;
-	private final int light, alpha;
+	private final int light;
 	private final boolean detail;
-	private final double time, phase, flight, open, stroke, glide;
+	private final double time, phase, flight, open, stroke, glide, peck, headSin, headCos;
 	private static final double[] COS = {1,.5,-.5,-1,-.5,.5,1};
 	private static final double[] SIN = {0,.866,.866,0,-.866,-.866,0};
 
-	CrowModel(Vec3 at, Bird bird, Vec3 dir, double time, double age, double opacity, int light, boolean detail) {
+	CrowModel(Vec3 at, Bird bird, double time, double age, int light, boolean detail) {
 		this.time = time;
 		this.light = light;
 		this.detail = detail;
-		alpha = (int)(opacity*255)<<24;
 		phase = bird.phase();
 		flight = age-bird.delay();
-		open = smooth((flight+.055)*4.5);
-		double yaw = phase;
-		if (open>0) {
-			double heading = Math.atan2(dir.x,dir.z) - Math.atan2(bird.spread(),bird.speed());
-			double turn = heading-yaw;
-			yaw += open*(Math.atan2(Math.sin(turn),Math.cos(turn)) + .09*Math.cos(1.7*flight+phase));
+		double remaining=bird.end()-age;
+		double flare=bird.end()==0 ? 0 : smooth(1-remaining/.72);
+		open=bird.end()==0 ? 0 : smooth((flight+.055)*4.5)*smooth((remaining+.17)*3.1);
+		// Independent pauses, alert turns, pecking and short hops within the supporting block.
+		double idle=1-open;
+		double look=Math.sin(.87*time+phase*5)+.38*Math.sin(1.69*time+phase);
+		double yaw=phase+.23*Math.tanh(2.5*look);
+		double forage=.46*time+phase*3;
+		peck=idle*smooth((Math.cos(forage)-.81)*5.3)*smooth(.5+.6*Math.cos(10*time+phase));
+		double hop=idle*smooth((-Math.cos(forage)-.995)*200);
+		double scan=idle*(1-peck)*.82*Math.tanh(4*Math.sin(2.28*time+phase*7)+look);
+		headSin=Math.sin(scan);
+		headCos=Math.cos(scan);
+		double pitch=.35-.87*peck;
+		double roll=0;
+		// Keep facing down the approach while the feet touch down, then turn and settle.
+		double steering=bird.end()==0 ? 0 : smooth((flight+.055)*4.5)*smooth(1+remaining/.94);
+		if (steering>0) {
+			Vec3 dir=bird.heading(Math.clamp(age,bird.delay()+.06,bird.end()-.06));
+			double turn=Math.atan2(dir.x,dir.z)-yaw;
+			yaw+=steering*Math.atan2(Math.sin(turn),Math.cos(turn));
+			double incline=Math.atan2(dir.y,dir.horizontalDistance());
+			pitch+=open*(.09+.39*incline+.68*flare-pitch);
+			roll=open*(1-flare)*(.17*Math.sin(1.7*flight+phase)+.05*Math.cos(4*flight+phase));
 		}
 		double scale = bird.scale();
-		double pitch = .35*(1-open)+open*(.11+.61*Math.exp(-Math.max(flight,0)*1.7));
-		double roll = open*(.18*Math.sin(1.7*flight+phase)+.06*Math.cos(4*flight+phase));
 		double s = Math.sin(yaw), c = Math.cos(yaw);
 		forward = new Vec3(s*Math.cos(pitch), Math.sin(pitch), c*Math.cos(pitch)).scale(scale);
 		Vec3 lateral = new Vec3(c,0,-s);
 		Vec3 dorsal = forward.cross(lateral).normalize();
 		right = lateral.scale(Math.cos(roll)).add(dorsal.scale(Math.sin(roll))).scale(scale);
 		up = dorsal.scale(Math.cos(roll)).subtract(lateral.scale(Math.sin(roll))).scale(scale);
-		origin = at.add(0,.19*scale,0);
-		glide = smooth((flight-1.6)*1.3)*smooth((Math.sin(flight*2.7+phase)-.25)*1.65);
+		origin = at.add(.085*hop*s,.19*scale+.116*hop,.085*hop*c);
+		glide = (1-flare)*smooth((flight-1.6)*1.3)*smooth((Math.sin(flight*2.7+phase)-.25)*1.65);
 		stroke = flight*(22+Math.sin(phase)*2.1)+3.2*(1-Math.exp(-Math.max(0,flight)*3))+.6;
 	}
 
@@ -49,7 +64,7 @@ final class CrowModel {
 	}
 
 	void draw(PoseStack.Pose pose, VertexConsumer out) {
-		double nod = (1-open)*.027*Math.pow(Math.max(0,Math.cos(time*3+phase)),8);
+		double nod = .064*peck+(1-open)*.027*Math.pow(Math.max(0,Math.cos(time*3+phase)),8);
 		var mesh = new Mesh(pose,out);
 		mesh.section(-.19,.004,.028,.032,-.04,0,.082,.086,0x242832);
 		mesh.section(-.04,0,.082,.086,.10,.005,.065,.074,0x222633);
@@ -150,11 +165,17 @@ final class CrowModel {
 		}
 
 		void vertex(int color,double x,double y,double z) {
+			// Neck, bill and eyes rotate together. The shoulder ring stays attached.
+			if (z>=.16) {
+				double dx=x*headCos+(z-.128)*headSin;
+				z=.128+(z-.128)*headCos-x*headSin;
+				x=dx;
+			}
 			out.addVertex(pose,
 					(float)(origin.x+x*right.x+y*up.x+z*forward.x),
 					(float)(origin.y+x*right.y+y*up.y+z*forward.y),
 					(float)(origin.z+x*right.z+y*up.z+z*forward.z))
-					.setColor(alpha|color).setUv(.5f,.5f).setOverlay(OverlayTexture.NO_OVERLAY)
+					.setColor(0xff000000|color).setUv(.5f,.5f).setOverlay(OverlayTexture.NO_OVERLAY)
 					.setLight(light).setNormal(pose,(float)up.x,(float)up.y,(float)up.z);
 		}
 	}

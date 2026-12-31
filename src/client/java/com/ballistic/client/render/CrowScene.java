@@ -57,12 +57,15 @@ public final class CrowScene {
 		final Bird[] birds;
 		final Cue[] calls;
 		int next;
+		long lastCall=Long.MIN_VALUE;
 
 		Flock(FlockPayload data) {
 			this.data = data;
 			birds = data.birds();
-			Random rng = new Random(data.seed());
-			calls = new Cue[]{
+			Random rng = new Random(data.seed()^data.launch());
+			calls = data.launch()<0 ? new Cue[0] : !data.alarmed() ? new Cue[]{
+					new Cue(0,birds[0],ModSounds.CROW_WINGS,.55f,.96f+rng.nextFloat()*.14f)
+			} : new Cue[]{
 					new Cue(0,birds[0],ModSounds.CROW_WINGS,.94f,.92f+rng.nextFloat()*.18f),
 					new Cue(3+rng.nextInt(10),birds[1],ModSounds.CROW_CAW,.74f+rng.nextFloat()*.16f,.91f+rng.nextFloat()*.21f),
 					new Cue(17+rng.nextInt(22),birds[2],ModSounds.CROW_REPLY,.58f+rng.nextFloat()*.2f,.88f+rng.nextFloat()*.23f),
@@ -70,21 +73,44 @@ public final class CrowScene {
 			};
 		}
 
+		void perched(Minecraft mc,long now) {
+			// Pick one bird and one moment per irregular interval on the shared world clock.
+			long period=860+Math.floorMod(data.seed(),670);
+			long clock=now+Math.floorMod(data.seed()>>>16,period);
+			long slot=clock/period;
+			if (slot==lastCall || clock%period>6) return;
+			Random rng=new Random(data.seed()^slot);
+			Bird bird=birds[rng.nextInt(birds.length)];
+			Vec3 at=bird.perch().add(0,.23,0);
+			Vec3 ear=mc.gameRenderer.mainCamera().position();
+			double distance=ear.distanceTo(at);
+			long delay=Math.round(distance*20/343);
+			if (clock%period<delay || distance>75) return;
+			lastCall=slot;
+			Cue cue=new Cue(0,bird,rng.nextBoolean()?ModSounds.CROW_CAW:ModSounds.CROW_REPLY,
+					.39f,.87f+rng.nextFloat()*.23f);
+			play(mc,cue,ear,at,delay);
+		}
+
+		private void play(Minecraft mc,Cue cue,Vec3 ear,Vec3 origin,long delay) {
+			boolean muffled=world.clip(new ClipContext(ear,origin,ClipContext.Block.COLLIDER,
+					ClipContext.Fluid.NONE,CollisionContext.empty())).getType()!=HitResult.Type.MISS;
+			mc.getSoundManager().play(new Call(this,cue,origin,delay,muffled));
+		}
+
 		void sound(Minecraft mc, long age) {
 			Vec3 ear = mc.gameRenderer.mainCamera().position();
 			while (next < calls.length) {
 				Cue cue = calls[next];
 				if (age < cue.tick || cue.tick+12>=data.duration()) break;
-				Vec3 origin = cue.bird.position(data.direction(),cue.tick*.05).add(0,.23,0);
+				Vec3 origin = cue.bird.position(cue.tick*.05).add(0,.23,0);
 				double distance = ear.distanceTo(origin);
 				long delay = Math.round(distance*20/343);
 				if (age < cue.tick+delay) break;
 				next++;
 				// Don't replay the takeoff when an observer enters halfway through a flight.
 				if (age > cue.tick+delay+3 || distance > (cue.tick==0 ? 48 : 100)) continue;
-				boolean muffled = world.clip(new ClipContext(ear,origin,ClipContext.Block.COLLIDER,
-						ClipContext.Fluid.NONE,CollisionContext.empty())).getType()!=HitResult.Type.MISS;
-				mc.getSoundManager().play(new Call(this,cue,origin,delay,muffled));
+				play(mc,cue,ear,origin,delay);
 			}
 		}
 	}
@@ -112,7 +138,7 @@ public final class CrowScene {
 				stop();
 				return;
 			}
-			Vec3 at = bird.position(flock.data.direction(),(world.getGameTime()-departure)*.05);
+			Vec3 at = bird.position((world.getGameTime()-departure)*.05);
 			x = at.x;
 			y = at.y+.23;
 			z = at.z;
@@ -123,13 +149,18 @@ public final class CrowScene {
 		bind(mc.level);
 		if (world==null || flocks.isEmpty() || mc.isPaused()) return;
 		long now = world.getGameTime();
-		flocks.values().removeIf(flock -> {
-			if (flock.data.launch()<0) return false;
-			long age = now-flock.data.launch();
-			if (age>=flock.data.duration()) return true;
-			if (age>=0) flock.sound(mc,age);
-			return false;
-		});
+		for (var entry:flocks.entrySet()) {
+			Flock flock=entry.getValue();
+			var data=flock.data;
+			if (data.launch()<0) {
+				flock.perched(mc,now);
+				continue;
+			}
+			long age=now-data.launch();
+			if (age>=data.duration()) {
+				entry.setValue(new Flock(FlockPayload.resting(data.dimension(),data.cell(),data.seed(),data.landing())));
+			} else if (age>=0) flock.sound(mc,age);
+		}
 	}
 
 	private static void submit(LevelSubmitContext ctx) {
@@ -142,17 +173,14 @@ public final class CrowScene {
 		for (Flock flock : flocks.values()) {
 			var data = flock.data;
 			double age = data.launch()<0 ? -1 : now-data.launch();
-			double fade = age<0 ? 1 : Math.clamp((data.duration()-age)/24,0,1);
-			if (fade<=0) continue;
 			for (Bird bird : flock.birds) {
-				Vec3 at = bird.position(data.direction(), age*.05);
+				Vec3 at = bird.position(age*.05);
 				double dist = eye.distanceToSqr(at);
 				if (dist > 180*180 || !camera.cullFrustum.isVisible(new AABB(at,at).inflate(.9))) continue;
 				var block = BlockPos.containing(at);
 				if (!world.hasChunkAt(block)) continue;
 				int light = LightCoordsUtil.getLightCoords(world,block);
-				visible.add(new CrowModel(at.subtract(eye), bird, data.direction(), now*.05, age*.05,
-						fade, light, dist < 45*45));
+				visible.add(new CrowModel(at.subtract(eye),bird,now*.05,age*.05,light,dist<45*45));
 			}
 		}
 		if (visible.isEmpty()) return;

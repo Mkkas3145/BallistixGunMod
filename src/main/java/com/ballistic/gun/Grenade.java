@@ -139,7 +139,7 @@ public final class Grenade extends Entity {
 		// Apply the pressure wave before evaluating fragment cover and flash visibility.
 		if (kind()==Kind.FRAG || kind()==Kind.FLASH) {
 			var thrower=windowOwner(server);
-			if (thrower!=null) WindowImpact.blast(thrower,getBoundingBox().getCenter(),kind()==Kind.FRAG?5.5:2.5);
+			if (thrower!=null) WindowImpact.blast(server,thrower,getBoundingBox().getCenter(),kind()==Kind.FRAG?5.5:2.5);
 		}
 		switch (kind()) {
 			case FRAG -> {
@@ -161,20 +161,22 @@ public final class Grenade extends Entity {
 
 	private ServerPlayer windowOwner(ServerLevel server) {
 		if (owner==null || com.ballistic.world.SpawnZone.contains(server)) return null;
-		return server.getEntity(owner) instanceof ServerPlayer player ? player : null;
+		// A respawn can replace the player entity or send it to another dimension.
+		return server.getServer().getPlayerList().getPlayer(owner);
 	}
 
 	private boolean breakWindow(Vec3 step,Vec3 moved,Vec3 velocity) {
 		boolean x=Math.abs(velocity.x)>=GLASS_SPEED && blocked(step.x,moved.x)!=0;
 		boolean z=Math.abs(velocity.z)>=GLASS_SPEED && blocked(step.z,moved.z)!=0;
 		if (!x && !z) return false;
-		var player=windowOwner((ServerLevel)level());
+		var server=(ServerLevel)level();
+		var player=windowOwner(server);
 		if (player==null) return false;
 		var box=getBoundingBox();
 		Vec3 center=box.getCenter();
-		if (x && WindowImpact.thrown(player,center.add(Math.copySign(box.getXsize()*.5+.001,step.x),0,0),
+		if (x && WindowImpact.thrown(server,player,center.add(Math.copySign(box.getXsize()*.5+.001,step.x),0,0),
 				step.x>0?Direction.WEST:Direction.EAST,velocity)) return true;
-		return z && WindowImpact.thrown(player,center.add(0,0,Math.copySign(box.getZsize()*.5+.001,step.z)),
+		return z && WindowImpact.thrown(server,player,center.add(0,0,Math.copySign(box.getZsize()*.5+.001,step.z)),
 				step.z>0?Direction.NORTH:Direction.SOUTH,velocity);
 	}
 

@@ -46,9 +46,8 @@ public final class WindowImpact {
 				|| state.getBlock() instanceof StainedGlassPaneBlock;
 	}
 
-	private static boolean allowed(ServerPlayer player,BlockPos pos) {
-		var level=player.level();
-		if (!player.isAlive() || player.isSpectator() || !level.hasChunkAt(pos)
+	private static boolean allowed(ServerLevel level,ServerPlayer player,BlockPos pos) {
+		if (player.isSpectator() || !level.hasChunkAt(pos)
 				|| !level.getWorldBorder().isWithinBounds(pos) || !player.mayInteract(level,pos)) return false;
 		// Adventure grants an interaction with our breakable prop, never general block destruction.
 		if (player.gameMode.getGameModeForPlayer()==net.minecraft.world.level.GameType.ADVENTURE)
@@ -151,16 +150,15 @@ public final class WindowImpact {
 		return touched;
 	}
 
-	private static boolean connected(ServerPlayer player,BlockPos at,int axis) {
-		if(!allowed(player,at)) return false;
-		var state=player.level().getBlockState(at);
+	private static boolean connected(ServerLevel level,ServerPlayer player,BlockPos at,int axis) {
+		if(!allowed(level,player,at)) return false;
+		var state=level.getBlockState(at);
 		return !DamagedPane.remnant(state) && DamagedPane.axis(state)==axis && state.getFluidState().isEmpty();
 	}
 
 	// Called only after movement has actually stopped against a block face. The
 	// projectile's normal speed, not its tangential rolling speed, breaks glass.
-	static boolean thrown(ServerPlayer player, Vec3 contact, Direction face, Vec3 velocity) {
-		var level=player.level();
+	static boolean thrown(ServerLevel level, ServerPlayer player, Vec3 contact, Direction face, Vec3 velocity) {
 		BlockPos pos=BlockPos.containing(contact);
 		BlockState state=level.getBlockState(pos);
 		if (!DamagedPane.window(state) || !state.getFluidState().isEmpty()) return false;
@@ -173,15 +171,14 @@ public final class WindowImpact {
 			default -> contact; // Corner and isolated panes use the same whole-block break as bullets.
 		};
 		var hit=new BlockHitResult(pt,face,pos,false);
-		return strike(player,hit,true,velocity,.42+Math.min(.35,speed*.36),false);
+		return strike(level,player,hit,true,velocity,.42+Math.min(.35,speed*.36),false);
 	}
 
 	private record Shock(BlockHitResult hit,double radius) {}
 
 	// Resolve visibility against the intact scene first. Breaking the near sheet
 	// must not expose another window to the same blast later in the scan.
-	static void blast(ServerPlayer player,Vec3 origin,double range) {
-		var level=player.level();
+	static void blast(ServerLevel level,ServerPlayer player,Vec3 origin,double range) {
 		int reach=(int)Math.ceil(range);
 		BlockPos center=BlockPos.containing(origin);
 		var hits=new ArrayList<Shock>();
@@ -209,7 +206,7 @@ public final class WindowImpact {
 		var audible=new ArrayList<Vec3>();
 		for (var shock:hits) {
 			Vec3 pt=shock.hit.getLocation();
-			if (!strike(player,shock.hit,true,pt.subtract(origin),shock.radius,true)) continue;
+			if (!strike(level,player,shock.hit,true,pt.subtract(origin),shock.radius,true)) continue;
 			// Several adjacent sections can shatter at once. Localize one crack per cluster.
 			if (audible.stream().noneMatch(p->p.distanceToSqr(pt)<9)) {
 				sound(level,pt,true);
@@ -226,14 +223,14 @@ public final class WindowImpact {
 		boolean heavy=smash && player.getMainHandItem().getItem() instanceof BatItem bat
 				&& (bat.timing==BatItem.Timing.SLEDGEHAMMER || bat.timing==BatItem.Timing.FIRE_AXE);
 		double radius=heavy?.735:smash?.56:Math.clamp(.135+direction.length()*.00019,.17,.30);
-		return strike(player,hit,smash,direction,radius,false);
+		// A live attacker is required only for direct actions, never for an in-flight grenade.
+		return player.isAlive() && strike(player.level(),player,hit,smash,direction,radius,false);
 	}
 
-	private static boolean strike(ServerPlayer player,BlockHitResult hit,boolean smash,Vec3 direction,
+	private static boolean strike(ServerLevel level,ServerPlayer player,BlockHitResult hit,boolean smash,Vec3 direction,
 			double radius,boolean blast) {
 		BlockPos pos=hit.getBlockPos();
-		ServerLevel level=player.level();
-		if (!allowed(player,pos) || !paneHit(level,hit)) return false;
+		if (!allowed(level,player,pos) || !paneHit(level,hit)) return false;
 		BlockState state=level.getBlockState(pos);
 		int axis=DamagedPane.axis(state);
 		Vec3 pt=hit.getLocation();
@@ -246,8 +243,8 @@ public final class WindowImpact {
 			double u=DamagedPane.across(axis,pos,pt),v=pt.y-pos.getY();
 			int seed=level.getRandom().nextInt(8192);
 			// Uprights stop a fracture. Vertical sections share a single continuous sheet.
-			int low=!blast && !DamagedPane.remnant(state) && connected(player,pos.below(),axis)?-1:0;
-			int high=!blast && !DamagedPane.remnant(state) && connected(player,pos.above(),axis)?1:0;
+			int low=!blast && !DamagedPane.remnant(state) && connected(level,player,pos.below(),axis)?-1:0;
+			int high=!blast && !DamagedPane.remnant(state) && connected(level,player,pos.above(),axis)?1:0;
 			PaneFracture[] sections=new PaneFracture[high-low+1];
 			for(int i=0;i<sections.length;i++) {
 				BlockPos at=pos.above(low+i);

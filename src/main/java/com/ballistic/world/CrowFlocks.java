@@ -19,10 +19,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
-/** Ambient wildlife. One server record per occupied roost, no ticking entities or chunk tickets. */
+/** The cell is a population slot, not a spawn point. Flocks keep their identity when moving. */
 public final class CrowFlocks {
 	private static final Map<ServerLevel, CrowFlocks> LEVELS = new HashMap<>();
-	private static final int CELL = 64, VIEW = 184, FLIGHT = 136;
+	private static final int CELL=64, VIEW=200;
 	private final Map<Long, Roost> roosts = new HashMap<>();
 
 	static void init() {
@@ -41,14 +41,14 @@ public final class CrowFlocks {
 		var state = LEVELS.get(level);
 		if (state == null) return;
 		for (var flock : state.roosts.values()) {
-			if (flock.snapshot.launch() < 0 && flock.center.distanceToSqr(source) <= radius*radius)
-				flock.startle(level, source);
+			if (flock.snapshot.launch()<0 && flock.center.distanceToSqr(source)<=radius*radius)
+				flock.depart(level,source);
 		}
 	}
 
 	private void tick(ServerLevel level) {
 		long now = level.getGameTime();
-		if (now % 10 == 0) {
+		if (now%20==0) {
 			for (var player : level.players()) {
 				if (player.isSpectator()) continue;
 				int cx = Math.floorDiv(player.getBlockX(), CELL), cz = Math.floorDiv(player.getBlockZ(), CELL);
@@ -62,71 +62,47 @@ public final class CrowFlocks {
 		while (it.hasNext()) {
 			var flock = it.next();
 			var data = flock.snapshot;
-			if (data.launch() >= 0 && now >= data.launch()+data.duration()) {
-				flock.viewers.clear();
-				if (now >= data.launch()+1500+Math.floorMod(data.seed(),900)) it.remove();
-				continue;
+			if (data.launch()>=0 && now>=data.launch()+data.duration()) {
+				// Existing viewers have already reached these exact endpoints.
+				flock.rest(FlockPayload.resting(data.dimension(),data.cell(),data.seed(),data.landing()),now);
 			}
-			if (now % 10 == 0) {
-				flock.sync(level, false);
-				if (flock.viewers.isEmpty() && data.launch()<0) {
+			if (now%10==0) {
+				flock.sync(level,false);
+				if (flock.viewers.isEmpty() && now-flock.lastSeen>400) {
 					it.remove();
 					continue;
 				}
 			}
-			if (data.launch() >= 0 || now % 3 != 0) continue;
-			for (var player : flock.viewers) {
-				if (player.isSpectator() || player.level()!=level) continue;
-				double range = player.isCrouching() ? 3 : player.isSprinting() ? 14 : 8;
-				if (player.getEyePosition().distanceToSqr(flock.center) > (range+6)*(range+6)) continue;
-				for (Vec3 point : data.perches()) {
-					if (player.getEyePosition().distanceToSqr(point) < range*range) {
-						flock.startle(level, player.position());
-						break;
-					}
-				}
-				if (flock.snapshot.launch()>=0) break;
-			}
-			if (now % 30 == 0 && flock.snapshot.launch()<0) {
-				for (Vec3 p : data.perches()) {
-					BlockPos foot = BlockPos.containing(p);
-					if (level.getChunkSource().getChunkNow(foot.getX()>>4,foot.getZ()>>4)!=null
-							&& !supported(level, foot)) {
-						flock.startle(level, p);
-						break;
-					}
-				}
-			}
+			if (flock.snapshot.launch()>=0 || flock.viewers.isEmpty() || now%3!=0) continue;
+			flock.observe(level,now);
 		}
 	}
 
 	private void populate(ServerLevel level, ServerPlayer player, int x, int z, long key) {
-		long salt = level.getSeed() ^ x*341873128712L ^ z*132897987541L;
-		Random rng = new Random(salt);
-		int cx = x*CELL + 10 + rng.nextInt(CELL-20), cz = z*CELL + 10 + rng.nextInt(CELL-20);
-		double dx = cx-player.getX(), dz = cz-player.getZ();
-		if (dx*dx+dz*dz > 96*96) return;
-		boolean depot = SpawnZone.contains(level);
-		if (depot && (Math.abs(cx-DepotBuilder.CENTER)>58 || Math.abs(cz)>58)) return;
-		if (level.getChunkSource().getChunkNow(cx>>4,cz>>4)==null) return;
-		List<Vec3> perches = new ArrayList<>();
-		int count = 6+rng.nextInt(5);
-		for (int i=0; i<32 && perches.size()<count; i++) {
-			int px = cx + rng.nextInt(9)-4, pz = cz + rng.nextInt(9)-4;
-			int y = surface(level, px, pz, depot);
-			if (y <= level.getMinY() || (depot && y>DepotBuilder.FLOOR+18)) continue;
-			if (!perches.isEmpty() && Math.abs(y-perches.getFirst().y)>2) continue;
-			var foot = new BlockPos(px, y, pz);
-			if (!supported(level, foot)) continue;
-			var p = Vec3.atBottomCenterOf(foot);
-			if (perches.contains(p)) continue;
-			for (var other : level.players())
-				if (!other.isSpectator() && other.position().distanceToSqr(p)<16*16) return;
-			perches.add(p);
+		var rng = new Random(level.getRandom().nextLong());
+		int cx=x*CELL+6+rng.nextInt(CELL-12), cz=z*CELL+6+rng.nextInt(CELL-12);
+		double dx=cx-player.getX(), dz=cz-player.getZ();
+		if (dx*dx+dz*dz>96*96 || !available(level,cx,cz,32,null)) return;
+		var site = new Terrain(level).site(cx,cz,6+rng.nextInt(5),rng);
+		if (site.size()<4) return;
+		var data=FlockPayload.resting(level.dimension().identifier(),key,rng.nextLong(),site);
+		roosts.put(key,new Roost(data,level.getGameTime()));
+	}
+
+	private boolean available(ServerLevel level,int x,int z,int range,Roost moving) {
+		if (SpawnZone.contains(level) && (Math.abs(x-DepotBuilder.CENTER)>62 || Math.abs(z)>62)) return false;
+		if (level.getChunkSource().getChunkNow(x>>4,z>>4)==null) return false;
+		for (var player:level.players()) {
+			if (player.isSpectator() && moving!=null) continue;
+			double dx=x-player.getX(), dz=z-player.getZ();
+			if (dx*dx+dz*dz<range*range) return false;
 		}
-		if (perches.size() < 4) return;
-		roosts.put(key, new Roost(new FlockPayload(level.dimension().identifier(), key, rng.nextLong() ^ level.getGameTime(),
-				List.copyOf(perches), -1, Vec3.ZERO, 0)));
+		for (var other:roosts.values()) {
+			if (other==moving) continue;
+			double dx=x-other.center.x, dz=z-other.center.z;
+			if (dx*dx+dz*dz<22*22) return false;
+		}
+		return true;
 	}
 
 	private static boolean supported(ServerLevel level, BlockPos foot) {
@@ -136,35 +112,92 @@ public final class CrowFlocks {
 				|| below.isFaceSturdy(level, foot.below(), Direction.UP));
 	}
 
-	// Never ask the generator for a chunk just to place wildlife. The depot has an invisible ceiling.
-	private static int surface(ServerLevel level, int x, int z, boolean depot) {
-		var chunk = level.getChunkSource().getChunkNow(x>>4, z>>4);
-		if (chunk==null) return Integer.MIN_VALUE;
-		if (!depot) return chunk.getHeight(Heightmap.Types.MOTION_BLOCKING,x&15,z&15)+1;
-		var pos = new BlockPos.MutableBlockPos();
-		for (int y=DepotBuilder.FLOOR+DepotBuilder.CEILING-1; y>=DepotBuilder.FLOOR; y--)
-			if (!chunk.getBlockState(pos.set(x,y,z)).isAir()) return y+1;
-		return Integer.MIN_VALUE;
-	}
+	/** Only lives while planning a flight. In the depot, skip the invisible ceiling. */
+	private static final class Terrain {
+		final ServerLevel level;
+		final boolean depot;
+		final Map<Long,Integer> heights=new HashMap<>();
 
-	private static final class Roost {
-		final Vec3 center;
-		final FlockPayload.Bird[] birds;
-		final Set<ServerPlayer> viewers = new HashSet<>();
-		FlockPayload snapshot;
-
-		Roost(FlockPayload data) {
-			snapshot = data;
-			birds = data.birds();
-			center = data.perches().stream().reduce(Vec3.ZERO,Vec3::add).scale(1.0/data.perches().size());
+		Terrain(ServerLevel level) {
+			this.level=level;
+			depot=SpawnZone.contains(level);
 		}
 
-		void sync(ServerLevel level, boolean changed) {
-			viewers.removeIf(player -> !level.players().contains(player));
-			Vec3 focus = snapshot.launch()<0 ? center : birds[0].position(snapshot.direction(),
-					(level.getGameTime()-snapshot.launch())*.05);
-			for (var player : level.players()) {
-				if (player.position().distanceToSqr(focus) <= VIEW*VIEW) {
+		int surface(int x,int z) {
+			long key=((long)x<<32)^(z&0xffffffffL);
+			Integer cached=heights.get(key);
+			if (cached!=null) return cached;
+			var chunk=level.getChunkSource().getChunkNow(x>>4,z>>4);
+			if (chunk==null) return Integer.MIN_VALUE;
+			int top=chunk.getHeight(Heightmap.Types.MOTION_BLOCKING,x&15,z&15)+1;
+			if (depot) {
+				var pos=new BlockPos.MutableBlockPos();
+				top=DepotBuilder.FLOOR+DepotBuilder.CEILING;
+				while (top>DepotBuilder.FLOOR && chunk.getBlockState(pos.set(x,top-1,z)).isAir()) top--;
+			}
+			heights.put(key,top);
+			return top;
+		}
+
+		List<Vec3> site(int cx,int cz,int count,Random rng) {
+			List<Vec3> points=new ArrayList<>();
+			for (int i=0;i<56 && points.size()<count;i++) {
+				int x=cx+rng.nextInt(9)-4, z=cz+rng.nextInt(9)-4;
+				int y=surface(x,z);
+				if (y<=level.getMinY() || (depot && y>DepotBuilder.FLOOR+18)) continue;
+				if (!points.isEmpty() && Math.abs(y-points.getFirst().y)>3) continue;
+				var foot=new BlockPos(x,y,z);
+				if (!supported(level,foot)) continue;
+				Vec3 point=Vec3.atBottomCenterOf(foot);
+				if (!points.contains(point)) points.add(point);
+			}
+			return List.copyOf(points);
+		}
+
+		boolean clear(FlockPayload flight) {
+			for (var bird:flight.birds()) {
+				for (int tick=1;tick<flight.duration();tick++) {
+					Vec3 p=bird.position(tick*.05);
+					if (p==bird.perch() || p==bird.target()) continue;
+					if (depot && (Math.abs(p.x-DepotBuilder.CENTER)>70 || Math.abs(p.z)>70
+							|| p.y>DepotBuilder.FLOOR+DepotBuilder.CEILING-1)) return false;
+					int top=surface((int)Math.floor(p.x),(int)Math.floor(p.z));
+					if (top==Integer.MIN_VALUE || top>p.y) return false;
+				}
+			}
+			return true;
+		}
+	}
+
+	private final class Roost {
+		final Set<ServerPlayer> viewers = new HashSet<>();
+		final Random rng;
+		Vec3 center, previous;
+		FlockPayload snapshot;
+		FlockPayload.Bird[] birds;
+		long lastSeen, nextMove, retryAt;
+		Vec3 pending;
+
+		Roost(FlockPayload data,long now) {
+			rng=new Random(data.seed());
+			lastSeen=now;
+			rest(data,now);
+		}
+
+		void rest(FlockPayload data,long now) {
+			snapshot=data;
+			birds=data.birds();
+			center=average(data.perches());
+			nextMove=now+900+rng.nextInt(1400);
+		}
+
+		void sync(ServerLevel level,boolean changed) {
+			viewers.removeIf(player->!level.players().contains(player));
+			long now=level.getGameTime();
+			Vec3 focus=snapshot.launch()<0 ? center : birds[0].position((now-snapshot.launch())*.05);
+			for (var player:level.players()) {
+				if (player.position().distanceToSqr(focus)<=VIEW*VIEW) {
+					lastSeen=now;
 					if (viewers.add(player) || changed) ServerPlayNetworking.send(player,snapshot);
 				} else if (viewers.remove(player)) {
 					ServerPlayNetworking.send(player,snapshot.forget());
@@ -172,46 +205,96 @@ public final class CrowFlocks {
 			}
 		}
 
-		void startle(ServerLevel level, Vec3 source) {
-			boolean depot = SpawnZone.contains(level);
-			double away = Math.atan2(center.z-source.z,center.x-source.x);
-			double sign = (snapshot.seed()&1)==0 ? 1 : -1;
-			Vec3 best = Vec3.ZERO;
-			int duration = 0;
-			// Start away from the disturbance, then try banking around buildings or the depot wall.
-			for (double offset : new double[]{.12,-.55,.86,-1.25,1.65,-2.1,2.55,Math.PI}) {
-				double a = away+sign*offset;
-				Vec3 dir = new Vec3(Math.cos(a), depot ? 1.15 : 2.65, Math.sin(a));
-				int clear = clearance(level, depot, birds, dir);
-				if (clear > duration) {
-					duration = clear;
-					best = dir;
+		void observe(ServerLevel level,long now) {
+			if (now<retryAt) return;
+			if (pending!=null) {
+				depart(level,pending);
+				return;
+			}
+			for (var player:viewers) {
+				if (player.isSpectator() || player.level()!=level) continue;
+				double range=player.isCrouching()?3:player.isSprinting()?14:8;
+				for (Vec3 point:snapshot.perches()) {
+					if (player.getEyePosition().distanceToSqr(point)<range*range) {
+						depart(level,player.position());
+						return;
+					}
 				}
-				if (duration==FLIGHT) break;
 			}
-			if (duration < 36) {
-				// A narrow gap between roofs. Climb straight up before leaving sight.
-				best = new Vec3(Math.cos(away)*.42, depot ? 1.15 : 3.6, Math.sin(away)*.42);
-				duration = clearance(level,depot,birds,best);
+			if (now%30==0) {
+				for (Vec3 p:snapshot.perches()) {
+					BlockPos foot=BlockPos.containing(p);
+					if (level.getChunkSource().getChunkNow(foot.getX()>>4,foot.getZ()>>4)!=null
+							&& !supported(level,foot)) {
+						depart(level,p);
+						return;
+					}
+				}
 			}
-			long launch = level.getGameTime()+2+Math.round(center.distanceTo(source)*20/343);
-			snapshot = new FlockPayload(snapshot.dimension(), snapshot.cell(), snapshot.seed(),
-					snapshot.perches(), launch, best, duration);
-			sync(level,true);
+			if (now>=nextMove) depart(level,null);
 		}
 
-		private static int clearance(ServerLevel level, boolean depot, FlockPayload.Bird[] birds, Vec3 dir) {
-			for (int tick=2; tick<=FLIGHT; tick+=2) {
-				for (var bird : birds) {
-					Vec3 p = bird.position(dir, tick*.05);
-					if (p==bird.perch()) continue;
-					if (depot && (Math.abs(p.x-DepotBuilder.CENTER)>70 || Math.abs(p.z)>70
-							|| p.y>DepotBuilder.FLOOR+DepotBuilder.CEILING-1)) return tick-2;
-					int y = surface(level, (int)Math.floor(p.x), (int)Math.floor(p.z), depot);
-					if (y>p.y) return tick-2;
+		void depart(ServerLevel level,Vec3 source) {
+			long now=level.getGameTime();
+			if (now<retryAt) return;
+			var terrain=new Terrain(level);
+			boolean alarmed=source!=null;
+			double away=alarmed ? Math.atan2(center.z-source.z,center.x-source.x) : rng.nextDouble()*Math.TAU;
+			long launch=now+2+(alarmed?Math.round(center.distanceTo(source)*20/343):0);
+			int count=birds.length;
+			double sign=rng.nextBoolean()?1:-1;
+			for (int attempt=0;attempt<20;attempt++) {
+				// Start away from danger, then try progressively shorter routes in tight streets.
+				double angle=away+sign*((attempt%2==0?1:-1)*.38*(attempt%16)+rng.nextDouble(-.2,.2));
+				double length=alarmed && attempt<10 ? rng.nextDouble(40,72) : rng.nextDouble(16,36);
+				int x=(int)Math.floor(center.x+length*Math.cos(angle));
+				int z=(int)Math.floor(center.z+length*Math.sin(angle));
+				if (previous!=null && Math.hypot(previous.x-x,previous.z-z)<16) continue;
+				if (!available(level,x,z,alarmed?23:18,this)) continue;
+				var site=terrain.site(x,z,count,rng);
+				if (site.size()!=count) continue;
+				var landing=assign(snapshot.perches(),site);
+				var dest=average(landing);
+				double distance=center.distanceTo(dest);
+				int ticks=(int)Math.round(55+distance*(alarmed?1.92:2.55));
+				double bend=rng.nextDouble(-.16,.16);
+				double peak=Math.max(center.y,dest.y)+(alarmed?10:6)+rng.nextDouble()*3;
+				for (int climb=0;climb<2;climb++) {
+					Vec3 arc=new Vec3((center.z-dest.z)*bend,peak+climb*7,(dest.x-center.x)*bend);
+					var path=new FlockPayload(snapshot.dimension(),snapshot.cell(),snapshot.seed(),
+							snapshot.perches(),launch,landing,arc,ticks,alarmed);
+					if (!terrain.clear(path)) continue;
+					previous=center;
+					center=dest;
+					pending=null;
+					snapshot=path;
+					birds=path.birds();
+					sync(level,true);
+					return;
 				}
 			}
-			return FLIGHT;
+			// No safe, loaded landing site yet. Keep the flock visible and re-plan.
+			retryAt=now+(alarmed?20:160);
+			pending=source;
 		}
+	}
+
+	private static Vec3 average(List<Vec3> points) {
+		return points.stream().reduce(Vec3.ZERO,Vec3::add).scale(1.0/points.size());
+	}
+
+	// Match relative positions so birds do not all cross the middle of the flock on approach.
+	private static List<Vec3> assign(List<Vec3> from,List<Vec3> to) {
+		Vec3 delta=average(to).subtract(average(from));
+		var remaining=new ArrayList<>(to);
+		var result=new ArrayList<Vec3>();
+		for (Vec3 start:from) {
+			Vec3 ideal=start.add(delta);
+			int best=0;
+			for (int i=1;i<remaining.size();i++)
+				if (remaining.get(i).distanceToSqr(ideal)<remaining.get(best).distanceToSqr(ideal)) best=i;
+			result.add(remaining.remove(best));
+		}
+		return List.copyOf(result);
 	}
 }
