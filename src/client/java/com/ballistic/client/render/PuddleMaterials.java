@@ -19,6 +19,7 @@ public final class PuddleMaterials {
 		Bridge bridge = active;
 		if (bridge == null) return 0;
 		try {
+			if (!(boolean) bridge.packActive.invokeExact()) return 0;
 			var ids = (Object2IntMap<?>) bridge.ids.invokeExact();
 			if (ids == null) return 0;
 			int id = ids.getOrDefault(Blocks.WATER.defaultBlockState(), -1);
@@ -56,11 +57,12 @@ public final class PuddleMaterials {
 		static final Bridge BRIDGE = active = Bridge.bind();
 	}
 
-	private record Bridge(MethodHandle ids, MethodHandle tag, MethodHandle vertices, MethodHandle write,
+	private record Bridge(MethodHandle packActive, MethodHandle ids, MethodHandle tag, MethodHandle vertices, MethodHandle write,
 			MethodHandle x, MethodHandle y, MethodHandle z) {
 		static Bridge bind() {
 			try {
 				var lookup = MethodHandles.lookup();
+				var api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
 				var settings = Class.forName("net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings");
 				var vertex = Class.forName("net.irisshaders.iris.vertices.sodium.terrain.ChunkVertexExtension");
 				String sodium = "net.caffeinemc.mods.sodium.client.render.";
@@ -69,6 +71,7 @@ public final class PuddleMaterials {
 				var vertices = renderer.getDeclaredField("vertices");
 				if (!vertex.isAssignableFrom(vertices.getType().getComponentType())) return null;
 				return new Bridge(
+						lookup.unreflect(api.getMethod("isShaderPackInUse")).bindTo(api.getMethod("getInstance").invoke(null)),
 						lookup.unreflect(settings.getMethod("getBlockStateIds")).bindTo(settings.getField("INSTANCE").get(null)),
 						lookup.unreflect(quad.getMethod("getTag")).asType(MethodType.methodType(int.class, Object.class)),
 						MethodHandles.privateLookupIn(renderer, lookup).unreflectGetter(vertices)

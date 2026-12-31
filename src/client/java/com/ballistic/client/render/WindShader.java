@@ -21,6 +21,7 @@ public final class WindShader {
 	};
 	private static final Map<Integer, Integer> programs = new HashMap<>();
 	public static final int VECTORS = 4 + PLANTS.length;
+	public static final int WIND_BYTES = VECTORS * 4 * Float.BYTES;
 	private static final float[] data = new float[4 * VECTORS];
 	private static final String FIELD = "vec4 bxWind[" + VECTORS + "];";
 	private static final String SOURCE = readSource();
@@ -43,11 +44,26 @@ public final class WindShader {
 		return source.replace("ivec2 TextureSize;", "ivec2 TextureSize;\n    " + FIELD + "\n#define BALLISTIC_WIND");
 	}
 
+	// Sodium 0.9 uses its own std140 block for both graphics backends.
+	public static String extendSodiumUniform(String source) {
+		return source.replace("bool u_UseRGSS;", "bool u_UseRGSS;\n    " + FIELD + "\n#define BALLISTIC_WIND");
+	}
+
+	public static String sodiumVertex(String source) {
+		return bendVertex(source, "vec3 position = (_vert_position + translation) - u_CameraOffset;",
+				"position", "_vert_tex_diffuse_coord");
+	}
+
 	public static String terrainVertex(String source) {
-		String position = "vec3 pos = vertexData.position + (ChunkPosition - CameraBlockPos) + CameraOffset;";
-		if (SOURCE.isEmpty() || !source.contains(position) || !source.contains("void main()")) return source;
+		return bendVertex(source, "vec3 pos = vertexData.position + (ChunkPosition - CameraBlockPos) + CameraOffset;",
+				"pos", "vertexData.UV0");
+	}
+
+	private static String bendVertex(String source, String declaration, String position, String uv) {
+		if (SOURCE.isEmpty() || !source.contains(declaration) || !source.contains("void main()")) return source;
 		return source.replace("void main()", "#ifdef BALLISTIC_WIND\n" + SOURCE + "\n#endif\nvoid main()")
-				.replace(position, position + "\n#ifdef BALLISTIC_WIND\n    pos = bxBend(pos, vertexData.UV0);\n#endif");
+				.replace(declaration, declaration + "\n#ifdef BALLISTIC_WIND\n    " + position + " = bxBend("
+						+ position + ", " + uv + ");\n#endif");
 	}
 
 	public static void writeTerrain(Std140Builder buffer) {
@@ -56,15 +72,28 @@ public final class WindShader {
 		}
 	}
 
-	// Sodium and Iris replace vanilla terrain programs and manage their own bindings.
+	// Iris supplies its own copy of u_Globals and reconstructs the vertex for both
+	// colour and shadow passes before compiling the pack for the selected backend.
+	private static final String IRIS_POSITION =
+			"(_vert_position + iris_RegionOffset + _get_draw_translation(_draw_id)) - u_CameraOffset";
+
+	public static String irisTerrain(String source) {
+		if (source == null || SOURCE.isEmpty() || !source.contains("uniform u_Globals")
+				|| !source.contains("bool u_UseRGSS;") || source.contains("bxWind[")) return source;
+		return bendIris(source.replace("bool u_UseRGSS;", "bool u_UseRGSS; " + FIELD), SOURCE);
+	}
+
+	private static String bendIris(String source, String code) {
+		if (!source.contains("vec4 getVertexPosition()") || !source.contains(IRIS_POSITION)
+				|| !source.contains("_vert_tex_diffuse_coord")) return source;
+		return source.replace("vec4 getVertexPosition()", code + "\nvec4 getVertexPosition()")
+				.replace(IRIS_POSITION, "bxBend(" + IRIS_POSITION + ", _vert_tex_diffuse_coord)");
+	}
+
+	// Fallback for older OpenGL renderers without the shared terrain buffer.
 	public static String patch(String source) {
 		if (SOURCE.isEmpty() || !source.contains("gl_Position") || source.contains("bxWind[")) return source;
-		// Work in camera-relative world coordinates before projection, never in screen space.
-		String iris = "(_vert_position + iris_RegionOffset + _get_draw_translation(_draw_id)) - u_CameraOffset";
-		if (source.contains("vec4 getVertexPosition()") && source.contains(iris) && source.contains("_vert_tex_diffuse_coord")) {
-			return source.replace("vec4 getVertexPosition()", LOOSE_SOURCE + "\nvec4 getVertexPosition()")
-					.replace(iris, "bxBend(" + iris + ", _vert_tex_diffuse_coord)");
-		}
+		if (source.contains(IRIS_POSITION)) return bendIris(source, LOOSE_SOURCE);
 		boolean sodium = source.contains("vec3 position = (_vert_position + translation) - ") && source.contains("_vert_tex_diffuse_coord");
 		if (!sodium) return source;
 		int main = source.indexOf("void main()");

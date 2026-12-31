@@ -12,6 +12,13 @@ abstract class WindTerrainSourceMixin {
 	@ModifyExpressionValue(method = {"loadInclude", "loadShader"}, at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/server/packs/resources/Resource;readAllAsString()Ljava/lang/String;"))
 	private static String ballistic$wind(String source, Identifier file) {
+		if (file.getNamespace().equals("sodium")) {
+			return switch (file.getPath()) {
+				case "shaders/include/globals.glsl" -> WindShader.extendSodiumUniform(source);
+				case "shaders/blocks/block_layer_opaque.vsh" -> WindShader.sodiumVertex(source);
+				default -> source;
+			};
+		}
 		if (!file.getNamespace().equals("minecraft")) return source;
 		return switch (file.getPath()) {
 			case "shaders/include/terrainglobals.glsl" -> WindShader.extendTerrainUniform(source);

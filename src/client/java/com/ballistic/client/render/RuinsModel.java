@@ -22,6 +22,7 @@ import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LightLayer;
@@ -51,7 +52,7 @@ final class RuinsModel extends WrapperBlockStateModel {
 		final PavingJoints joints, sidewalk;
 		final Map<Block, Surface> types = new IdentityHashMap<>();
 		final TextureAtlasSprite asphalt, enamel;
-		final TextureAtlasSprite ivy, tips, runoff, rushes, trim, glass, reflection, leaves, water;
+		final TextureAtlasSprite ivy, tips, runoff, rushes, trim, glass, reflection, leaves;
 		final boolean[] covered = new boolean[256];
 
 		Palette(ModelBaker baker) {
@@ -98,7 +99,6 @@ final class RuinsModel extends WrapperBlockStateModel {
 			rushes = sprite(baker,"rushes");
 			trim = sprite(baker,"trim");
 			glass = sprite(baker,"glass");
-			water=baker.materials().get(new Material(Identifier.withDefaultNamespace("block/water_still")),()->"water").sprite();
 			reflection=baker.materials().get(new Material(Ballistic.id("block/furniture/linen")),()->"linen").sprite();
 			leaves=baker.materials().get(new Material(Ballistic.id("block/oak_leaves_branches")),()->"leaves").sprite();
 			// Empty atlas cells need no geometry. Recompute once per resource reload.
@@ -400,10 +400,17 @@ final class RuinsModel extends WrapperBlockStateModel {
 	// Packs can discard vertex alpha for water. Clip the shoreline in geometry
 	// using the same wetness samples on both sides of every block boundary.
 	private static final int[] LOOP = {0,5,6,1};
-	private static final ThreadLocal<float[]> SHORE = ThreadLocal.withInitial(() -> new float[12]);
+	// A clipped cell has at most six vertices. Keep the road tint and opacity even
+	// when a pack uses the material ID for reflections but samples the base texture.
+	private static final class Shore {
+		final float[] points = new float[12];
+		final int[] colors = new int[6];
+	}
+	private static final ThreadLocal<Shore> SHORE = ThreadLocal.withInitial(Shore::new);
 
 	private void waterCell(QuadEmitter out,int[] colors,int cell,int tag) {
-		float[] points=SHORE.get();
+		var shore=SHORE.get();
+		float[] points=shore.points;
 		int count=0;
 		int prev=cell+1;
 		for (int offset: LOOP) {
@@ -413,11 +420,13 @@ final class RuinsModel extends WrapperBlockStateModel {
 				// Interpolate from the drier end for identical coordinates in reverse order.
 				int low=a<b?prev:next, high=a<b?next:prev;
 				float t=(44.5f-Math.min(a,b))/Math.abs(a-b);
+				shore.colors[count]=ARGB.srgbLerp(t,colors[low],colors[high]);
 				points[count*2]=(low%5+(high%5-low%5)*t)*.25f;
 				points[count*2+1]=(low/5+(high/5-low/5)*t)*.25f;
 				count++;
 			}
 			if (b>=45) {
+				shore.colors[count]=colors[next];
 				points[count*2]=next%5*.25f;
 				points[count*2+1]=next/5*.25f;
 				count++;
@@ -430,7 +439,7 @@ final class RuinsModel extends WrapperBlockStateModel {
 			for (int j=0;j<4;j++) {
 				int n=j==0?0:Math.min(i+j-1,count-1);
 				float u=points[2*n],v=points[2*n+1];
-				out.pos(j,u,1.009f,v).uv(j,art.water.getU(u),art.water.getV(v)).color(j,0xff5e91b1);
+				out.pos(j,u,1.009f,v).uv(j,art.reflection.getU(u),art.reflection.getV(v)).color(j,shore.colors[n]);
 			}
 			out.emit();
 		}

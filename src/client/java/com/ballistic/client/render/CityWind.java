@@ -64,7 +64,7 @@ public final class CityWind {
 
 	public static void frame() {
 		var mc = Minecraft.getInstance();
-		if (mc.level == null || !CrowFlocks.contains(mc.level)) {
+		if (mc.level == null) {
 			WindShader.disable();
 			return;
 		}
