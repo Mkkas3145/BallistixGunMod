@@ -35,6 +35,7 @@ public class BallisticClient implements ClientModInitializer {
 		com.ballistic.client.render.MaterialBlendModel.init();
 		ClientTickEvents.END_CLIENT_TICK.register(com.ballistic.client.render.HighlandAir::tick);
 		com.ballistic.client.render.CrowScene.init();
+		ClientTickEvents.END_CLIENT_TICK.register(com.ballistic.client.render.CityWind::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(AimState::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(BatSwing::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(com.ballistic.client.sound.MedicalSounds::tick);

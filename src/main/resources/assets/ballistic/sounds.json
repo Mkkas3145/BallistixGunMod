@@ -1,4 +1,6 @@
 {
+	"wind.breeze": {"sounds": ["ballistic:world/wind_breeze"]},
+	"wind.gale": {"sounds": ["ballistic:world/wind_gale"]},
 	"crow.wings": {"subtitle": "subtitles.ballistic.crow.wings", "sounds": [{"name": "ballistic:world/crows/wings", "attenuation_distance": 48}]},
 	"crow.caw": {"subtitle": "subtitles.ballistic.crow.caw", "sounds": [{"name": "ballistic:world/crows/caw", "attenuation_distance": 100}]},
 	"crow.reply": {"subtitle": "subtitles.ballistic.crow.caw", "sounds": [{"name": "ballistic:world/crows/reply", "attenuation_distance": 100}]},

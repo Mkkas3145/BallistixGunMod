@@ -5,6 +5,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.sounds.SoundEvent;
 
 public final class ModSounds {
+	public static final SoundEvent WIND_BREEZE = register("wind.breeze", 32);
+	public static final SoundEvent WIND_GALE = register("wind.gale", 32);
 	public static final SoundEvent CROW_WINGS = register("crow.wings", 48);
 	public static final SoundEvent CROW_CAW = register("crow.caw", 100);
 	public static final SoundEvent CROW_REPLY = register("crow.reply", 100);

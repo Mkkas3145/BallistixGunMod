@@ -24,6 +24,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class GameRendererMixin {
 	@Inject(method = "renderLevel", at = @At("HEAD"))
 	private void ballistic$beginOpticalGlare(CallbackInfo ci) {
+		com.ballistic.client.render.CityWind.frame();
 		com.ballistic.client.render.OpticalGlare.begin();
 		BarrelEffects.begin();
 	}

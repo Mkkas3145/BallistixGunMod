@@ -4,6 +4,12 @@
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"CameraMixin",
+		"WindTerrainSourceMixin",
+		"WindTerrainSizeMixin",
+		"WindTerrainDataMixin",
+		"WindShaderMixin",
+		"WindProgramMixin",
+		"IrisWindProgramMixin",
 		"ScopeGlintMixin",
 		"FirstPersonHandsAndItemsRendererMixin",
 		"FirstPersonHandsAndItemsMixin",
