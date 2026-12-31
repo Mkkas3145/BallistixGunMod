@@ -1,5 +1,5 @@
 
-// Shared by the terrain colour and depth passes. 4 weather vectors, 9 sprites, 24 player samples.
+// Shared by the terrain colour and depth passes. 4 weather vectors, 9 sprites.
 
 
 bool bxInside(vec2 uv, vec4 bounds) {
@@ -61,23 +61,6 @@ vec3 bxBend(vec3 p, vec2 uv) {
     float flutter = sin(bxWind[1].z + dot(world,vec2(39.0,-26.0) * .0245436926) + (p.y+bxWind[3].x)*.71);
     vec2 dir = bxWind[0].yz;
     vec2 push = force * (dir * (.21 + .081*ripple + .041*flutter) + vec2(-dir.y,dir.x)*.049*flutter);
-    if (!ivy && !canopy && d2 < 2500.0) {
-        // Use the strongest contact instead of adding impulses on every network sample.
-        float strongest = 0.0;
-        vec2 away = vec2(0.0);
-        for (int i=0; i<int(bxWind[1].w); ++i) {
-            vec4 mark = bxWind[13+i];
-            vec3 delta = p - mark.xyz;
-            float r2 = dot(delta.xz,delta.xz);
-            float pressure = mark.w * (1.0 - smoothstep(.01,1.15,r2))
-                * (1.0 - smoothstep(.93,1.48,abs(delta.y-.81)));
-            if (pressure > strongest) {
-                strongest = pressure;
-                away = delta.xz * inversesqrt(r2 + .035);
-            }
-        }
-        push = mix(push, .66*away, strongest);
-    }
     vec3 bend = vec3(push.x, -.48 * dot(push,push), push.y);
     if (canopy) {
         float sway = sin(bxWind[1].x - dot(local,vec2(.112,.035)) - .65);

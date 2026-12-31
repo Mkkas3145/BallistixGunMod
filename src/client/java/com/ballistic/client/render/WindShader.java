@@ -20,7 +20,7 @@ public final class WindShader {
 		"oak_leaves_branches", "oak_leaves_sprays", "pine_needles_branches", "pine_needles_sprays"
 	};
 	private static final Map<Integer, Integer> programs = new HashMap<>();
-	public static final int VECTORS = 4 + PLANTS.length + 24;
+	public static final int VECTORS = 4 + PLANTS.length;
 	private static final float[] data = new float[4 * VECTORS];
 	private static final String FIELD = "vec4 bxWind[" + VECTORS + "];";
 	private static final String SOURCE = readSource();
@@ -92,7 +92,7 @@ public final class WindShader {
 		enabled = false;
 	}
 
-	static void apply(Minecraft mc, WindField wind, Vec3 eye, float[] steps, int count) {
+	static void apply(Minecraft mc, WindField wind, Vec3 eye) {
 		var atlas = mc.getAtlasManager().getAtlasOrThrow(QuadAtlas.BLOCK.getId());
 		// Reload may repack the same atlas instance. Its sprites are replaced together.
 		var first = atlas.getSprite(Ballistic.id("block/" + PLANTS[0]));
@@ -114,14 +114,12 @@ public final class WindShader {
 		data[4] = wind.front();
 		data[5] = wind.ripple();
 		data[6] = wind.flutter();
-		data[7] = count;
 		double angle = mc.level.dimension().identifier().toString().hashCode() % 17;
 		data[8] = (float)Math.cos(angle);
 		data[9] = (float)Math.sin(angle);
 		data[10] = (float)(eye.x % 256);
 		data[11] = (float)(eye.z % 256);
 		data[12] = (float)(eye.y % 256);
-		System.arraycopy(steps, 0, data, (4 + PLANTS.length) * 4, count * 4);
 		upload();
 		enabled = true;
 	}

@@ -2,7 +2,6 @@ package com.ballistic.client.render;
 
 import com.ballistic.ModSounds;
 import com.ballistic.world.CrowFlocks;
-import java.util.ArrayList;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
@@ -17,15 +16,11 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 
 public final class CityWind {
 	private static ClientLevel world;
-	private static final ArrayList<Step> trail = new ArrayList<>();
-	private static final float[] steps = new float[24 * 4];
 	private static final Layer breeze = new Layer(ModSounds.WIND_BREEZE);
 	private static final Layer gale = new Layer(ModSounds.WIND_GALE);
 	private static float exposure, shelter;
 
 	private CityWind() {}
-
-	private record Step(Vec3 pos, long tick) {}
 
 	private static WindField sample(ClientLevel level, double partial, Vec3 eye) {
 		return WindField.at(level.getGameTime() + partial, level.dimension().identifier().toString().hashCode(), eye.x, eye.z);
@@ -37,7 +32,6 @@ public final class CityWind {
 		boolean changed = world != level;
 		if (changed) {
 			world = level;
-			trail.clear();
 			breeze.clear(mc);
 			gale.clear(mc);
 		}
@@ -59,16 +53,6 @@ public final class CityWind {
 		float gust = Math.max(0, (force - .24f) / .76f);
 		breeze.update(mc, exposure * (.012f + .19f * force) * (1 - .48f * gust), .91f + .10f * force);
 		gale.update(mc, exposure * .52f * gust * gust, .90f + .13f * gust);
-
-		// Vanilla already replicates player movement. Leave short, fading impressions on that path.
-		trail.removeIf(step -> now - step.tick >= 16 || step.tick > now);
-		if (now % 3 == 0) {
-			for (var player : level.players()) {
-				if (player.isSpectator() || player.isInvisible() || !player.isAlive() || player.distanceToSqr(eye) > 48 * 48) continue;
-				var pos = player.position();
-				if (pos.distanceToSqr(player.getPosition(0)) > .0001) trail.add(new Step(pos, now));
-			}
-		}
 	}
 
 	private static float clear(Vec3 start, double x, double y, double z) {
@@ -87,30 +71,7 @@ public final class CityWind {
 		var camera = mc.gameRenderer.gameRenderState().levelRenderState.cameraRenderState;
 		Vec3 eye = camera.pos;
 		float partial = camera.cameraEntityPartialTicks;
-		int count = 0;
-		if (world == mc.level) {
-			double now = world.getGameTime() + partial;
-			for (var player : world.players()) {
-				if (player.isSpectator() || player.isInvisible() || !player.isAlive() || player.distanceToSqr(eye) > 48 * 48) continue;
-				count = step(count, player.getPosition(partial), eye, 1);
-			}
-			for (int i = trail.size() - 1; i >= 0 && count < steps.length / 4; i--) {
-				var mark = trail.get(i);
-				float age = (float)Math.clamp((now - mark.tick) / 16, 0, 1);
-				count = step(count, mark.pos, eye, 1 - age * age * (3 - 2 * age));
-			}
-		}
-		WindShader.apply(mc, sample(mc.level, partial, eye), eye, steps, count);
-	}
-
-	private static int step(int count, Vec3 pos, Vec3 eye, float weight) {
-		int i = count * 4;
-		if (i >= steps.length) return count;
-		steps[i] = (float)(pos.x - eye.x);
-		steps[i + 1] = (float)(pos.y - eye.y);
-		steps[i + 2] = (float)(pos.z - eye.z);
-		steps[i + 3] = weight;
-		return count + 1;
+		WindShader.apply(mc, sample(mc.level, partial, eye), eye);
 	}
 
 	private static final class Layer {
