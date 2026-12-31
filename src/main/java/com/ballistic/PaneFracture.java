@@ -3,6 +3,7 @@ package com.ballistic;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jspecify.annotations.Nullable;
 
 import java.awt.geom.*;
 import java.util.*;
@@ -87,9 +88,10 @@ public final class PaneFracture {
 	}
 	public static void strikeColumn(PaneFracture[] panes,double u,double v,double radius,int seed,
 			java.util.function.Consumer<Point> fallen) {
-		Area sheet=new Area();
-		for(int i=0;i<panes.length;i++)
-			sheet.add(panes[i].glass.createTransformedArea(AffineTransform.getTranslateInstance(0,i)));
+		cutColumn(panes,new Area(notch(u,v,radius,seed)),fallen);
+	}
+
+	private static Path2D.Double notch(double u,double v,double radius,int seed) {
 		Random rng=new Random(seed*1031L);
 		Path2D.Double cut=new Path2D.Double();
 		int teeth=5+rng.nextInt(3);
@@ -104,7 +106,66 @@ public final class PaneFracture {
 			}
 		}
 		cut.closePath();
-		Area notch=new Area(cut);
+		return cut;
+	}
+
+	/** A single pressure front in the plane of a window. Coordinates are relative to the first hit. */
+	public static final class Blast {
+		public record Hit(double x,double y,double radius) {}
+
+		// All paths wind counterclockwise. Resolve their union once, after adding the whole window.
+		private final Path2D.Double cuts=new Path2D.Double(Path2D.WIND_NON_ZERO);
+		private final Random random;
+		private @Nullable Area opening;
+
+		public Blast(int seed) { random=new Random(seed); }
+
+		public void add(Hit hit,@Nullable Hit right,@Nullable Hit up,@Nullable Hit diagonal) {
+			cuts.append(notch(hit.x,hit.y,hit.radius,random.nextInt()),false);
+			if(right!=null) join(hit,right);
+			if(up!=null) join(hit,up);
+			// A fully exposed interior corner is not a support for four symmetric shards.
+			if(right!=null && up!=null && diagonal!=null) {
+				cuts.moveTo(hit.x,hit.y);
+				cuts.lineTo(right.x,right.y);
+				cuts.lineTo(diagonal.x,diagonal.y);
+				cuts.lineTo(up.x,up.y);
+				cuts.closePath();
+			}
+			opening=null;
+		}
+
+		// Vary both lips independently, even when the two cuts are too small to overlap.
+		private void join(Hit a,Hit b) {
+			double dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy);
+			if(length<1e-6) return;
+			double nx=-dy/length,ny=dx/length;
+			cuts.moveTo(a.x-nx*a.radius*.45,a.y-ny*a.radius*.45);
+			lip(a,b,-nx,-ny);
+			cuts.lineTo(b.x-nx*b.radius*.45,b.y-ny*b.radius*.45);
+			cuts.lineTo(b.x+nx*b.radius*.45,b.y+ny*b.radius*.45);
+			lip(b,a,nx,ny);
+			cuts.lineTo(a.x+nx*a.radius*.45,a.y+ny*a.radius*.45);
+			cuts.closePath();
+		}
+
+		private void lip(Hit a,Hit b,double nx,double ny) {
+			double t=random.nextDouble(.32,.68);
+			double width=(a.radius+(b.radius-a.radius)*t)*random.nextDouble(.50,.91);
+			cuts.lineTo(a.x+t*(b.x-a.x)+nx*width,a.y+t*(b.y-a.y)+ny*width);
+		}
+
+		public void cut(PaneFracture[] panes,int x,int y,java.util.function.Consumer<Point> fallen) {
+			if(opening==null) opening=new Area(cuts);
+			Area local=opening.createTransformedArea(AffineTransform.getTranslateInstance(-x,-y));
+			cutColumn(panes,local,fallen);
+		}
+	}
+
+	private static void cutColumn(PaneFracture[] panes,Area notch,java.util.function.Consumer<Point> fallen) {
+		Area sheet=new Area();
+		for(int i=0;i<panes.length;i++)
+			sheet.add(panes[i].glass.createTransformedArea(AffineTransform.getTranslateInstance(0,i)));
 		notch.intersect(sheet);
 		if(notch.isEmpty()) return;
 		sheet.subtract(notch);

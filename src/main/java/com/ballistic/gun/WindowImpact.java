@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import com.ballistic.PaneData;
 import com.ballistic.PaneFracture;
+import com.ballistic.PaneFracture.Blast;
 import com.ballistic.GlassChip;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -32,6 +33,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -174,18 +176,22 @@ public final class WindowImpact {
 		return strike(level,player,hit,true,velocity,.42+Math.min(.35,speed*.36),false);
 	}
 
-	private record Shock(BlockHitResult hit,double radius) {}
+	private record Shock(BlockHitResult hit,double radius) {
+		BlockPos pos() { return hit.getBlockPos(); }
+		Vec3 point() { return hit.getLocation(); }
+	}
 
 	// Resolve visibility against the intact scene first. Breaking the near sheet
 	// must not expose another window to the same blast later in the scan.
 	static void blast(ServerLevel level,ServerPlayer player,Vec3 origin,double range) {
 		int reach=(int)Math.ceil(range);
 		BlockPos center=BlockPos.containing(origin);
-		var hits=new ArrayList<Shock>();
+		var isolated=new ArrayList<Shock>();
+		var exposed=new LinkedHashMap<BlockPos,Shock>();
 		for (BlockPos cursor:BlockPos.betweenClosed(center.offset(-reach,-reach,-reach),center.offset(reach,reach,reach))) {
 			if (cursor.distSqr(center)>(range+1)*(range+1) || !level.hasChunkAt(cursor)) continue;
 			var state=level.getBlockState(cursor);
-			if (!DamagedPane.window(state) || !state.getFluidState().isEmpty()) continue;
+			if (!DamagedPane.window(state) || !state.getFluidState().isEmpty() || !allowed(level,player,cursor)) continue;
 			int axis=DamagedPane.axis(state);
 			var pos=cursor.immutable();
 			PaneFracture sheet=level.getBlockEntity(pos) instanceof PaneData pane?pane.fracture():
@@ -199,19 +205,70 @@ public final class WindowImpact {
 				if (distance>=range || distance<1e-5) continue;
 				var hit=trace(level,origin,pt.add(delta.scale(.02/distance)),null,null);
 				if (hit.getType()!=HitResult.Type.BLOCK || !hit.getBlockPos().equals(pos) || !paneHit(level,hit)) continue;
-				hits.add(new Shock(hit,.32+.83*(1-distance/range)));
+				var shock=new Shock(hit,.32+.83*(1-distance/range));
+				if(axis<0 || DamagedPane.remnant(state)) isolated.add(shock);
+				else exposed.put(pos,shock);
 				break;
 			}
 		}
 		var audible=new ArrayList<Vec3>();
-		for (var shock:hits) {
-			Vec3 pt=shock.hit.getLocation();
-			if (!strike(level,player,shock.hit,true,pt.subtract(origin),shock.radius,true)) continue;
-			// Several adjacent sections can shatter at once. Localize one crack per cluster.
-			if (audible.stream().noneMatch(p->p.distanceToSqr(pt)<9)) {
-				sound(level,pt,true);
-				audible.add(pt);
+		while(!exposed.isEmpty()) {
+			Shock first=exposed.pollFirstEntry().getValue();
+			int axis=DamagedPane.axis(level.getBlockState(first.pos()));
+			Direction across=axis==0?Direction.EAST:Direction.SOUTH;
+			Direction[] sides={Direction.UP,Direction.DOWN,across,across.getOpposite()};
+			var group=new ArrayList<Shock>();
+			group.add(first);
+			for(int i=0;i<group.size();i++) {
+				for(Direction side:sides) {
+					BlockPos next=group.get(i).pos().relative(side);
+					if(exposed.containsKey(next) && DamagedPane.axis(level.getBlockState(next))==axis)
+						group.add(exposed.remove(next));
+				}
 			}
+			blastWindow(level,origin,group,axis,across,audible);
+		}
+		for(var shock:isolated) {
+			if(strike(level,player,shock.hit,true,shock.point().subtract(origin),shock.radius,true))
+				blastSound(level,shock.point(),audible);
+		}
+	}
+
+	private static void blastWindow(ServerLevel level,Vec3 origin,ArrayList<Shock> group,int axis,Direction across,
+			ArrayList<Vec3> audible) {
+		BlockPos base=group.getFirst().pos();
+		var front=new Blast(level.getRandom().nextInt());
+		var cells=new LinkedHashMap<BlockPos,Blast.Hit>();
+		for(var hit:group) {
+			cells.put(hit.pos(),new Blast.Hit(DamagedPane.across(axis,base,hit.point()),hit.point().y-base.getY(),hit.radius));
+		}
+		cells.forEach((pos,hit)->{
+			BlockPos right=pos.relative(across);
+			front.add(hit,cells.get(right),cells.get(pos.above()),cells.get(right.above()));
+		});
+		// Uprights support the surviving shards. Horizontal block seams inside a column do not.
+		for(var hit:group) {
+			BlockPos bottom=hit.pos();
+			if(cells.containsKey(bottom.below())) continue;
+			int count=1;
+			while(cells.containsKey(bottom.above(count))) count++;
+			int x=axis==0?bottom.getX()-base.getX():bottom.getZ()-base.getZ();
+			int y=bottom.getY()-base.getY();
+			double removed=cutColumn(level,bottom,axis,count,(panes,fallen)->front.cut(panes,x,y,fallen));
+			if(removed<=0) continue;
+			for(int i=0;i<count;i++) {
+				var local=cells.get(bottom.above(i));
+				Vec3 pt=Vec3.atBottomCenterOf(base).add(axis==0?local.x()-.5:0,local.y(),axis==1?local.x()-.5:0);
+				GlassChip.shed(level,pt,pt.subtract(origin).normalize(),2+(int)(removed*4/count),.179f);
+				blastSound(level,pt,audible);
+			}
+		}
+	}
+
+	private static void blastSound(ServerLevel level,Vec3 pt,ArrayList<Vec3> audible) {
+		if(audible.stream().noneMatch(p->p.distanceToSqr(pt)<9)) {
+			sound(level,pt,true);
+			audible.add(pt);
 		}
 	}
 
@@ -245,37 +302,49 @@ public final class WindowImpact {
 			// Uprights stop a fracture. Vertical sections share a single continuous sheet.
 			int low=!blast && !DamagedPane.remnant(state) && connected(level,player,pos.below(),axis)?-1:0;
 			int high=!blast && !DamagedPane.remnant(state) && connected(level,player,pos.above(),axis)?1:0;
-			PaneFracture[] sections=new PaneFracture[high-low+1];
-			for(int i=0;i<sections.length;i++) {
-				BlockPos at=pos.above(low+i);
-				sections[i]=level.getBlockEntity(at) instanceof PaneData data?data.fracture():
-						DamagedPane.remnant(state)?PaneFracture.remnant(at,axis):new PaneFracture(at,axis,new int[0]);
-			}
-			var original=sections.clone();
-			PaneFracture.strikeColumn(sections,u,v-low,radius,seed,center->{
-				Vec3 loc=Vec3.atBottomCenterOf(pos).add(axis==0?center.x()-.5:0,low+center.y(),axis==0?0:center.x()-.5);
-				GlassChip.shed(level,loc,axis==0?new Vec3(0,0,.45):new Vec3(.45,0,0),1,.196f);
-			});
-			for(int i=0;i<sections.length;i++) {
-				var after=sections[i];
-				var before=original[i];
-				if(after==before) continue;
-				BlockPos at=pos.above(low+i);
-				var old=level.getBlockState(at);
-				BlockState damaged=DamagedPane.damage(axis).setValue(DamagedPane.REMNANT,DamagedPane.remnant(old));
-				if(!old.is(ModBlocks.DAMAGED_PANE) && !level.setBlock(at,damaged,Block.UPDATE_CLIENTS)) continue;
-				if(level.getBlockEntity(at) instanceof PaneData pane) {
-					pane.apply(level,old,after);
-					level.sendBlockUpdated(at,old,damaged,Block.UPDATE_CLIENTS);
-					removed+=before.remaining()-after.remaining();
-				}
-			}
+			removed=cutColumn(level,pos.above(low),axis,high-low+1,
+					(panes,fallen)->PaneFracture.strikeColumn(panes,u,v-low,radius,seed,fallen));
 		}
 		if(removed<=0) return false;
 		float size=smash?.179f:.133f;
 		GlassChip.shed(level,pt,direction.normalize(),blast?2+(int)(removed*4):Math.min(18,9+(int)(removed*8)),size);
 		if (!blast) sound(level,pt,smash);
 		return true;
+	}
+
+	@FunctionalInterface
+	private interface ColumnCut {
+		void apply(PaneFracture[] panes,java.util.function.Consumer<PaneFracture.Point> fallen);
+	}
+
+	private static double cutColumn(ServerLevel level,BlockPos bottom,int axis,int count,ColumnCut cut) {
+		double removed=0;
+		PaneFracture[] sections=new PaneFracture[count];
+		for(int i=0;i<sections.length;i++) {
+			BlockPos at=bottom.above(i);
+			sections[i]=level.getBlockEntity(at) instanceof PaneData data?data.fracture():
+					DamagedPane.remnant(level.getBlockState(at))?PaneFracture.remnant(at,axis):new PaneFracture(at,axis,new int[0]);
+		}
+		var original=sections.clone();
+		cut.apply(sections,center->{
+			Vec3 loc=Vec3.atBottomCenterOf(bottom).add(axis==0?center.x()-.5:0,center.y(),axis==0?0:center.x()-.5);
+			GlassChip.shed(level,loc,axis==0?new Vec3(0,0,.45):new Vec3(.45,0,0),1,.196f);
+		});
+		for(int i=0;i<sections.length;i++) {
+			var after=sections[i];
+			var before=original[i];
+			if(after==before) continue;
+			BlockPos at=bottom.above(i);
+			var old=level.getBlockState(at);
+			BlockState damaged=DamagedPane.damage(axis).setValue(DamagedPane.REMNANT,DamagedPane.remnant(old));
+			if(!old.is(ModBlocks.DAMAGED_PANE) && !level.setBlock(at,damaged,Block.UPDATE_CLIENTS)) continue;
+			if(level.getBlockEntity(at) instanceof PaneData pane) {
+				pane.apply(level,old,after);
+				level.sendBlockUpdated(at,old,damaged,Block.UPDATE_CLIENTS);
+				removed+=before.remaining()-after.remaining();
+			}
+		}
+		return removed;
 	}
 
 	private static void sound(ServerLevel level,Vec3 pt,boolean smash) {
