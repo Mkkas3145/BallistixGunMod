@@ -21,6 +21,10 @@ layout(std140) uniform LensUniforms {
     vec4 ReticleColor;  // 조준선의 색 (검정이면 유리에 새긴 조준선), 가운데 빛나는 부분의 반지름 (0 이면 없음)
     vec4 ReticleLit;    // 가운데 빛나는 부분의 색 / 1 이면 렌즈 없이 조준선만 그린다 (배율이 없는 조준기)
     vec4 Focus;         // 주변 흐림의 UV 간격, 아이박스 폭의 역수, 가변 스코프의 외곽선 연장 여부
+    vec4 GlassUp;       // 모델 좌표의 하늘 방향, 코팅 반사의 세기
+    vec4 GlassSun;      // 모델 좌표의 태양 방향, 눈과 렌즈 평면 사이의 거리
+    vec4 GlassEast;     // 모델 좌표의 동쪽 방향, 직사광 노출도
+    vec4 GlassSky[12];  // 방위별로 4개 고도에서 측정한 개방도
 };
 
 uniform sampler2D Scene;
@@ -64,6 +68,66 @@ float lineEnd(float along, float limit, float pixel) {
     return Focus.w > 0.5 ? 1.0 : clamp((limit - along) / pixel + 0.5, 0.0, 1.0);
 }
 
+// 굴곡진 접안렌즈의 하늘 반사와 내부 유리면에 맺히는 작은 2차 반사상.
+float glint(vec2 d, float radius) {
+    float q = dot(d, d) / (radius * radius);
+    return exp2(-q) + 0.12 * exp2(-0.13 * q);
+}
+
+// 고정된 월드 방향을 유리면에 투영한다. 방위각은 마지막 표본에서 처음으로 이어진다.
+float openness(vec3 ray, float altitude) {
+    vec2 xz = vec2(dot(ray, GlassEast.xyz), dot(ray, cross(GlassEast.xyz, GlassUp.xyz)));
+    float sector = (dot(xz, xz) < 1e-8 ? 0.0 : atan(xz.y, xz.x)) * (12.0 / 6.2831853) + 12.0;
+    int index = int(sector) % 12;
+    vec4 column = mix(GlassSky[index], GlassSky[(index + 1) % 12], smoothstep(0.0, 1.0, fract(sector)));
+    float row = clamp((altitude + 0.24) / 0.36, 0.0, 3.0);
+    int lower = min(int(row), 2);
+    return mix(column[lower], column[lower + 1], smoothstep(0.0, 1.0, row - float(lower)));
+}
+
+vec3 coatedLens(vec2 p, vec3 base) {
+    // 구면 접안렌즈의 각 점에서 눈으로 향하는 광선을 반사한다.
+    float r2 = dot(p, p);
+    vec3 eye = vec3(Axis.xy - Lens.xy, GlassSun.w) / Lens.w;
+    vec3 view = normalize(eye - vec3(p, 0.0));
+    vec3 normal = vec3(0.59 * p, sqrt(max(0.0, 1.0 - 0.59 * 0.59 * r2)));
+    vec3 ray = reflect(-view, normal);
+    float altitude = dot(ray, GlassUp.xyz);
+    float openSky = openness(ray, altitude);
+    float sky = openSky * smoothstep(-0.10, 0.18, altitude);
+    float horizon = exp2(-85.0 * altitude * altitude) * openSky;
+    float rim = 1.0 - smoothstep(0.62, 1.0, r2);
+    float grazing = 1.0 - clamp(dot(view, normal), 0.0, 1.0);
+    vec3 tint = mix(vec3(0.008, 0.021, 0.030), vec3(0.027, 0.071, 0.127), sky);
+    tint += vec3(0.040, 0.084, 0.105) * horizon;
+    tint += vec3(0.051, 0.098, 0.132) * sky * exp2(-5.0 * (altitude - 0.24) * (altitude - 0.24));
+    // 안쪽의 오목한 면에서는 밝은 부분이 앞면과 반대 방향으로 지나간다.
+    vec3 innerRay = reflect(-view, normalize(vec3(-0.40 * p, 1.0)));
+    float innerHeight = dot(innerRay, GlassUp.xyz);
+    float innerSky = openness(innerRay, innerHeight) * smoothstep(-0.23, 0.54, innerHeight);
+    tint += vec3(0.012, 0.053, 0.063) * innerSky * (0.36 + 0.64 * r2);
+    tint *= 0.76 + 0.45 * r2 + 2.1 * grazing * grazing;
+
+    // 각 유리면에 맺히는 태양상. 반사 방향이 렌즈를 벗어나면 빛점도 함께 사라진다.
+    vec3 sun = GlassSun.xyz;
+    float width = max(fwidth(p.x), fwidth(p.y));
+    float incidence = smoothstep(-0.08, 0.32, sun.z) * GlassEast.w;
+    vec3 delta = ray - sun;
+    float glare = exp2(-10.0 * dot(delta, delta));
+    tint += vec3(0.07, 0.094, 0.12) * sky * GlassEast.w * exp2(-2.4 * dot(delta, delta));
+    float size = 0.030 + width * 0.68;
+    float core = exp2(-dot(delta, delta) / (size * size));
+    vec3 bisector = normalize(normalize(eye) + sun + vec3(0.0, 0.0, 1e-6));
+    vec2 spot = bisector.xy / (0.59 + 0.5 / length(eye));
+    float ghosts = 0.64 * glint(p + spot * 0.64, 0.017 + 0.35 * width)
+                 + 0.39 * glint(p - spot * 0.52, 0.013 + 0.34 * width)
+                 + 0.24 * glint(p + spot * 0.29, 0.011 + 0.30 * width);
+    float transmission = incidence * (1.0 - smoothstep(0.85, 1.35, length(spot)));
+    tint += vec3(0.09, 0.16, 0.26) * transmission * glint(p + spot * 0.17, 0.083);
+    tint += vec3(0.69, 0.80, 0.88) * (incidence * (core + 0.16 * glare) + transmission * ghosts);
+    return base + rim * tint * GlassUp.w;
+}
+
 void main() {
     // 이 픽셀을 지나는 시선이 렌즈 평면과 만나는 점
     vec3 near = toModel(screenNdc, 0.25);
@@ -104,6 +168,15 @@ void main() {
         return;
     }
 
+    vec3 glass = vec3(0.012, 0.014, 0.018) + vec3(0.02, 0.026, 0.034) * (1.0 - fromCenter / Lens.w);
+    if (!plain && GlassUp.w > 0.0) {
+        glass = coatedLens((onLens - Lens.xy) / Lens.w, glass);
+    }
+    if (!plain && Look.z <= 0.0) {
+        fragColor = vec4(glass, inside);
+        return;
+    }
+
     // 확대: 조준축이 가리키는 곳을 중심으로 화면을 배율만큼 당겨 본다
     vec2 fromAim = (screenNdc - Axis.zw) / Look.x;
     // 렌즈 왜곡: 가운데는 그대로이고 가장자리로 갈수록 상이 늘어난다 (실패형 왜곡). 세기가 음수면 가장자리의 시선이
@@ -126,7 +199,6 @@ void main() {
     if (!plain) color *= 1.0 - 0.7 * rim * rim;
     // 눈이 조준축에서 멀면 렌즈 전체가 고르게 어두워진다. 한쪽에만 상이 남으면 렌즈에 틈이 벌어진 것처럼 보인다
     float visible = Look.z * (1.0 - shadow);
-    vec3 glass = vec3(0.012, 0.014, 0.018) + vec3(0.02, 0.026, 0.034) * (1.0 - fromCenter / Lens.w);
     if (plain) {
         // 창 가장자리의 그림자도 유리의 어두움도 없다. visible 은 조준선이 보이는 정도로만 쓴다
         visible = Look.z;

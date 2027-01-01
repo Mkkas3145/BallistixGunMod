@@ -100,7 +100,7 @@ public final class ReticleRenderer implements SpecialModelRenderer<Void> {
 		if (this.lens != null) {
 			var camera = Minecraft.getInstance().gameRenderer.gameRenderState().levelRenderState.cameraRenderState;
 			float lensScale = scale * AimState.reticleScale(this.lens, camera.projectionMatrix.m11());
-			ScopeLens.capture(poseStack.last().pose(), this.center, eye, this.lens, shape, lensScale);
+			ScopeLens.capture(poseStack.last().pose(), this.center, eye, this.lens, shape, lensScale, lightCoords);
 			return;
 		}
 		// 조준선이 창틀에 닿기 전에 사라지도록, 조준선의 반지름만큼은 안쪽에서 끊는다

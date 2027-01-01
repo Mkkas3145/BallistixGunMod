@@ -18,6 +18,10 @@ layout(std140) uniform LensUniforms {
     vec4 ReticleColor;
     vec4 ReticleLit;
     vec4 Focus;
+    vec4 GlassUp;       // 모델 좌표의 하늘 방향, 코팅 반사의 세기
+    vec4 GlassSun;      // 모델 좌표의 태양 방향, 눈과 렌즈 평면 사이의 거리
+    vec4 GlassEast;     // 모델 좌표의 동쪽 방향, 직사광 노출도
+    vec4 GlassSky[12];  // 방위별로 4개 고도에서 측정한 개방도
 };
 
 layout(location = 0) out vec2 screenNdc;

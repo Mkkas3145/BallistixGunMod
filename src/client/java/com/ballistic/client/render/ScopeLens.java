@@ -21,6 +21,7 @@ import net.minecraft.client.renderer.Projection;
 import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.util.LightCoordsUtil;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
@@ -43,8 +44,8 @@ import org.joml.Vector4f;
  * 눈이 조준축에서 벗어나면 렌즈 전체가 어두워진다. 조준이 거의 끝난 뒤에만 상을 보여 준다 (그 전의 화면에는 총이 비치므로).
  */
 public final class ScopeLens {
-	/** 유니폼 블록 크기: mat4 + vec4 14개. */
-	private static final int UNIFORM_BYTES = 16 * 4 + 16 * 14;
+	/** 유니폼 블록 크기: mat4 + vec4 17개 + 주변의 방위별 개방도. */
+	private static final int UNIFORM_BYTES = 16 * (4 + 17 + LensEnvironment.SECTORS);
 	/** 렌즈를 조준면에서 적어도 이만큼(블록)은 총구 쪽에 둔다. */
 	private static final float MIN_DEPTH = 0.0022F;
 	private static final int RIM_POINTS = 24;
@@ -83,6 +84,11 @@ public final class ScopeLens {
 	private static float apertureRadius;
 	private static float apertureDepth;
 	private static float distortion;
+	private static final Vector3f glassUp = new Vector3f();
+	private static final Vector3f glassSun = new Vector3f();
+	private static final Vector3f glassEast = new Vector3f();
+	private static final LensEnvironment environment = new LensEnvironment();
+	private static float glassLight;
 	/** 조준선의 모양과, 그 수치(모델 단위)를 지금 눈 거리에서의 모델 좌표 길이로 바꾸는 배율. 조준선이 없으면 null. */
 	private static PartRefs.Reticle reticle;
 	private static float reticleScale;
@@ -162,7 +168,7 @@ public final class ScopeLens {
 	 * (둘 다 모델 좌표, 블록 단위).
 	 */
 	public static void capture(Matrix4f pose, Vector3f sightPoint, Vector3f eyePosition, PartRefs.Lens lens,
-			PartRefs.Reticle shape, float shapeScale) {
+			PartRefs.Reticle shape, float shapeScale, int lightCoords) {
 		captured = true;
 		plain = false;
 		extendToRim = lens.variable();
@@ -176,6 +182,13 @@ public final class ScopeLens {
 		float dt = (now - capturedNanos) * 1.0E-9F;
 		float blend = dt > 0.15F ? 1.0F : (float) -Math.expm1(-dt / 0.08F);
 		eyeBox += (width - eyeBox) * blend;
+		var world = Minecraft.getInstance().gameRenderer.gameRenderState().levelRenderState;
+		float sunHeight = (float) Math.cos(world.skyRenderState.sunAngle);
+		float sky = LightCoordsUtil.sky(lightCoords) / 15.0F;
+		float lamp = LightCoordsUtil.block(lightCoords) / 15.0F;
+		float daylight = smooth((sunHeight + 0.15F) / 0.45F);
+		float light = Math.max(lamp, sky * (0.12F + 0.88F * daylight));
+		glassLight += (light - glassLight) * blend;
 		offAxisRatio = lensRadius > 0.0F
 				? (float) Math.hypot(eyePosition.x() - sightPoint.x(), eyePosition.y() - sightPoint.y()) / (lensRadius * eyeBox) : Float.MAX_VALUE;
 		capturedNanos = now;
@@ -358,13 +371,27 @@ public final class ScopeLens {
 		// 렌즈에 눈을 맞추는 동안만 주변을 흐린다. 조준선과 렌즈 안쪽은 원본에서 읽는다.
 		float focus = plain ? 0.0F : visible * smooth((aim - 0.55F) / 0.45F);
 		float blur = focus * BLUR_PIXELS * Math.clamp(target.height / 1080.0F, 0.6F, 2.0F);
+		float reflection = plain ? 0.0F : (0.09F + 0.91F * glassLight) * (1.0F - smooth(aim));
+		var sky = minecraft.gameRenderer.gameRenderState().levelRenderState.skyRenderState;
+		if (reflection > 0 && minecraft.level != null) {
+			// 월드 → 카메라 → 렌즈. 바닐라는 modelToPose에 이미 카메라의 역회전이 들어 있다.
+			Matrix4f worldToLens = new Matrix4f(modelToPose).invert();
+			if (shaders) worldToLens.mul(new Matrix4f(GunHandRenderer.handView()).invert()).mul(camera.viewRotationMatrix);
+			float sunX = -(float) Math.sin(sky.sunAngle);
+			float sunY = (float) Math.cos(sky.sunAngle);
+			worldToLens.transformDirection(glassUp.set(0, 1, 0)).normalize();
+			worldToLens.transformDirection(glassEast.set(1, 0, 0)).normalize();
+			worldToLens.transformDirection(glassSun.set(sunX, sunY, 0)).normalize();
+			environment.update(minecraft.level, camera.pos, sunX, sunY);
+		}
 		float boundsLeft = left, boundsRight = right, boundsBottom = bottom, boundsTop = top;
 		try (var pass = device.createCommandEncoder().createRenderPass(() -> "BALLISTIC scope lens", RenderPassLayouts.COLOR_ONLY,
 				target.getColorTextureView())) {
 			pass.setPipeline(RenderSystem.getCompiledPipeline(PIPELINE, pass.activeSubpass()));
 			pass.setUniform("Scene", scene.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
-			var data = uniforms.writeData(buffer -> Std140Builder.intoBuffer(buffer)
-					.putMat4f(clipToModel)
+			var data = uniforms.writeData(buffer -> {
+				var builder = Std140Builder.intoBuffer(buffer);
+				builder.putMat4f(clipToModel)
 					.putVec4(blur > 0 ? -1 : boundsLeft, blur > 0 ? -1 : boundsBottom,
 							blur > 0 ? 1 : boundsRight, blur > 0 ? 1 : boundsTop)
 					.putVec4(mark(17), mark(18), mark(15), mark(16))
@@ -382,7 +409,12 @@ public final class ScopeLens {
 							reticle == null ? 0.0F : reticle.color().z(), mark(22))
 					.putVec4(reticle == null ? 1.0F : reticle.litColor().x(), reticle == null ? 0.0F : reticle.litColor().y(),
 							reticle == null ? 0.0F : reticle.litColor().z(), plainFlag)
-					.putVec4(blur / target.width, blur / target.height, plain ? 1.0F : 1.0F / eyeBox, extendToRim ? 1.0F : 0.0F));
+					.putVec4(blur / target.width, blur / target.height, plain ? 1.0F : 1.0F / eyeBox, extendToRim ? 1.0F : 0.0F)
+					.putVec4(glassUp.x, glassUp.y, glassUp.z, reflection)
+					.putVec4(glassSun.x, glassSun.y, glassSun.z, eye.z() - lensZ)
+					.putVec4(glassEast.x, glassEast.y, glassEast.z, environment.sun() * sky.rainBrightness);
+				environment.write(builder);
+			});
 			// (ViewportDepth 는 조준선에 쓴다: 좌우 눈금의 간격·높이, 위쪽 눈금 끝, 세로선 시작 자리)
 			pass.setUniform("LensUniforms", data);
 			pass.draw(6, 1, 0, 0);
